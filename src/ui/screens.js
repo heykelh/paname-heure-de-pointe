@@ -9,16 +9,19 @@ import { game } from '../core/state.js';
 import { $ } from '../core/utils.js';
 import { BESTIARY, T } from '../data/characters.js';
 import { MODE_ORDER } from '../data/modes.js';
+import { PLAYER_SKINS, PLAYER_TONES, skinById } from '../data/skins.js';
+import { store } from '../core/storage.js';
+import { startDark } from '../game/dark.js';
 import { LINES, LINE_ST, ST, computeLegs, linesOf } from '../data/network.js';
 import { newRun, pause, resume, rollEvent, startPlaying, toTitle } from '../game/run.js';
-import { bestOf } from '../game/stats.js';
+import { bestOf, isUnlocked } from '../game/stats.js';
 import { LANGS, applyDom, charFx, charName, getLang, modeName, setLang, tr, trPair } from '../i18n/i18n.js';
 import { hapticsEnabled, haptic, isNative, platform, quitApp, setHaptics, shareImage } from '../platform/native.js';
-import { KIND, NEG_SKINS, SKINNED, SKINS, drawEnt } from '../render/sprites.js';
+import { KIND, NEG_SKINS, PLAYER_LOOK, SKINNED, SKINS, body, drawEnt, setPlayerLook } from '../render/sprites.js';
 import THEME from '../theme/index.js';
 import { shareCardBlob } from './share.js';
 
-const SCREENS = ['title', 'options', 'people', 'select', 'diff', 'gen', 'banner', 'pause', 'over', 'win'];
+const SCREENS = ['title', 'options', 'people', 'skins', 'select', 'diff', 'gen', 'banner', 'pause', 'over', 'win'];
 let current = 'title';
 export function show(name) {
   current = name;
@@ -50,11 +53,47 @@ function buildPeople() {
       const row = document.createElement('div'); row.className = 'prow';
       const c = document.createElement('canvas'); c.width = 28; c.height = 28;
       const skin = !SKINNED.includes(k) ? undefined : KIND.includes(k) ? (i * 3) % SKINS.length : NEG_SKINS[i % NEG_SKINS.length];
-      drawEnt(c.getContext('2d'), { type: k, x: 0, y: 0, t: 0, v: 0, skin, flag: k === 'manifestant' }, 0.3, k === 'poussette' ? 12 : 14, T[k].kind === 'item' ? 14 : 18);
+      drawEnt(c.getContext('2d'), { type: k, x: k === 'mais' ? 100 : 0, y: 0, t: 0, v: 0, skin, flag: k === 'manifestant' }, 0.3, k === 'poussette' ? 12 : k === 'mais' ? 10 : 14, T[k].kind === 'item' || k === 'epi' || k === 'rat' ? 14 : 18);
       const txt = document.createElement('div'); txt.innerHTML = '<b></b><span></span>';
       txt.querySelector('b').textContent = charName(k); txt.querySelector('span').textContent = charFx(k, params(k));
       row.append(c, txt); list.appendChild(row);
     });
+  });
+}
+
+/* ---------- Personnage : skins et teinte de peau ---------- */
+function drawPreview(c, skinId, tone, scale) {
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
+  const keep = { skin: PLAYER_LOOK.skin, tone: PLAYER_LOOK.tone };
+  setPlayerLook(skinId, tone);
+  const img = body(skinById(skinId).rainbow ? 'prain1' : 'player', undefined, 0);
+  g.drawImage(img, Math.round((c.width - 12 * scale) / 2), Math.round((c.height - 18 * scale) / 2), 12 * scale, 18 * scale);
+  setPlayerLook(keep.skin, keep.tone);
+}
+function buildSkins() {
+  const cur = store.get('skin', 'classique'), tone = store.get('tone', 0);
+  drawPreview($('#skinPreview'), cur, tone, 4);
+  $('#skinName').textContent = trPair('skin.' + cur)[0];
+  const grid = $('#skinGrid'); grid.innerHTML = '';
+  PLAYER_SKINS.forEach(sk => {
+    const ok = isUnlocked(sk), b = document.createElement('button');
+    b.className = 'skin' + (sk.id === cur ? ' sel' : '') + (ok ? '' : ' locked');
+    b.setAttribute('aria-pressed', sk.id === cur);
+    const c = document.createElement('canvas'); c.width = 24; c.height = 36; drawPreview(c, sk.id, tone, 2);
+    const [name, cond] = trPair('skin.' + sk.id);
+    const lab = document.createElement('span'); lab.textContent = ok ? name : tr('skins.locked', { c: cond });
+    b.append(c, lab); b.setAttribute('aria-label', name);
+    b.addEventListener('click', () => {
+      if (!ok) { Snd.play('glare'); toast(tr('skins.locked', { c: cond })); return; }
+      Snd.play('select'); store.set('skin', sk.id); setPlayerLook(sk.id, store.get('tone', 0)); buildSkins();
+    });
+    grid.appendChild(b);
+  });
+  const tones = $('#toneRow'); tones.innerHTML = '';
+  PLAYER_TONES.forEach((col, i) => {
+    const b = document.createElement('button'); b.className = 'tone'; b.style.background = col; b.setAttribute('aria-pressed', i === tone); b.setAttribute('aria-label', tr('skins.tone') + ' ' + (i + 1));
+    b.addEventListener('click', () => { Snd.play('select'); store.set('tone', i); setPlayerLook(store.get('skin', 'classique'), i); buildSkins(); });
+    tones.appendChild(b);
   });
 }
 
@@ -162,27 +201,42 @@ function buildItin() {
 
 /* ---------- Fin de course ---------- */
 export function showWin(run) {
+  const dark = !!run.dark && !!(run.darkOn || run.dark.arrested);
+  $('#s-win').classList.toggle('dark', dark);
+  $('#wKicker').textContent = tr(dark ? 'win.darkKicker' : 'win.kicker');
   $('#wT').textContent = ST[run.from].n + ' > ' + ST[run.to].n;
-  $('#wStamp').textContent = modeName(run.mode);
+  $('#wStamp').textContent = dark ? tr(run.dark.arrested ? 'win.arrested' : 'win.darkStamp') : modeName(run.mode);
   const [title, why] = trPair('ttl.' + run.titles.main.id, { n: run.titles.main.n });
   $('#wTitle').textContent = title; $('#wWhy').textContent = why;
   const g = $('#wGrade'); g.textContent = run.grade; g.dataset.g = run.grade;
   $('#wScore').textContent = run.score;
   $('#wRecord').textContent = run.record ? tr('win.record') : run.prevBest ? tr('win.best', { s: run.prevBest }) : '';
   $('#wRecord').classList.toggle('new', !!run.record);
-  const rows = [[tr('win.ser'), Math.round(run.ser) + ' %'], [tr('win.coins'), run.coins],
-                [tr('win.hero'), run.heroBonus ? tr('win.heroBonus', { n: run.hero, b: run.heroBonus }) : run.hero],
-                [tr('win.hits'), run.st.hits], [tr('win.event'), trPair('event.' + run.event)[0]], [tr('win.corr'), run.legs.length - 1],
-                [tr('win.time'), tr('win.timeV', { m: Math.floor(run.time / 60), s: String(Math.floor(run.time % 60)).padStart(2, '0') })]];
-  if (run.st.fines) rows.push([tr('win.fines'), run.st.fines]);
+  const time = [tr('win.time'), tr('win.timeV', { m: Math.floor(run.time / 60), s: String(Math.floor(run.time % 60)).padStart(2, '0') })];
+  let rows;
+  if (dark) {
+    const d = run.dark;
+    rows = [[tr('dk.victims'), d.victims], [tr('dk.stolen'), d.stolen], [tr('dk.pigeons'), d.pigeons], [tr('dk.rats'), d.rats],
+            [tr('dk.beggars'), d.beggars], [tr('dk.mamies'), d.mamies], [tr('dk.ctrls'), d.ctrls], [tr('dk.escaped'), d.escaped],
+            [tr('dk.maxMal'), d.maxMal + ' %'], time];
+  } else {
+    rows = [[tr('win.ser'), Math.round(run.ser) + ' %'], [tr('win.coins'), run.coins],
+            [tr('win.hero'), run.heroBonus ? tr('win.heroBonus', { n: run.hero, b: run.heroBonus }) : run.hero],
+            [tr('win.hits'), run.st.hits], [tr('win.event'), trPair('event.' + run.event)[0]], [tr('win.corr'), run.legs.length - 1], time];
+    if (run.st.fines) rows.push([tr('win.fines'), run.st.fines]);
+    if (run.st.thieves) rows.push([tr('win.thieves'), run.st.thieves]);
+    if (run.st.heroLost) rows.push([tr('win.heroLost'), '-' + run.st.heroLost]);
+    if (run.st.ticketFound) rows.push([tr('win.ticket'), tr('win.ticketV')]);
+  }
   const dl = $('#wStats'); dl.innerHTML = '';
   rows.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; dl.append(dt, dd); });
   const bx = $('#wBadges'); bx.innerHTML = '';
+  (run.unlocked || []).forEach(id => { const d = document.createElement('div'); d.className = 'unlock'; d.textContent = tr('win.unlocked', { s: trPair('skin.' + id)[0] }); bx.appendChild(d); });
   if (run.titles.badges.length) {
     const h = document.createElement('div'); h.className = 'bh'; h.textContent = tr('win.badges'); bx.appendChild(h);
     run.titles.badges.forEach(b => { const [t, w] = trPair('ttl.' + b.id, { n: b.n }); const d = document.createElement('div'); d.className = 'bdg'; d.innerHTML = '<b></b><small></small>'; d.querySelector('b').textContent = t; d.querySelector('small').textContent = w; bx.appendChild(d); });
   }
-  run.shareText = tr('share.text', { title, a: ST[run.from].n, b: ST[run.to].n, mode: modeName(run.mode), grade: run.grade, score: run.score, tag: THEME.hashtag[getLang()] || THEME.hashtag.fr });
+  run.shareText = tr(dark ? 'share.dark' : 'share.text', { title, a: ST[run.from].n, b: ST[run.to].n, mode: modeName(run.mode), grade: run.grade, score: run.score, tag: THEME.hashtag[getLang()] || THEME.hashtag.fr });
   show('win');
 }
 async function shareRun() {
@@ -195,13 +249,13 @@ async function shareRun() {
 export function goBack() {
   if (game.state === 'play') return pause();
   if (game.state === 'pause') return resume();
-  const back = { options: 'title', people: 'title', select: 'title', diff: 'select', gen: 'diff', over: 'title', win: 'title' }[current];
+  const back = { options: 'title', people: 'title', skins: 'title', select: 'title', diff: 'select', gen: 'diff', over: 'title', win: 'title' }[current];
   if (current === 'select' && $('#confirm').classList.contains('on')) { $('#confirm').classList.remove('on'); return; }
   if (back === 'title') toTitle(); else if (back === 'select') openSelect(); else if (back === 'diff') openModes(); else if (back) show(back);
   else if (current === 'title') quitApp();
 }
 
-function relabel() { applyDom(); peopleBuilt = false; if (current === 'people') buildPeople(); if (current === 'diff') buildModes(); refreshMap(); syncOpts(); }
+function relabel() { applyDom(); peopleBuilt = false; if (current === 'people') buildPeople(); if (current === 'skins') buildSkins(); if (current === 'diff') buildModes(); refreshMap(); syncOpts(); }
 
 /* ---------- Branchement des boutons ---------- */
 export function initScreens() {
@@ -211,7 +265,7 @@ export function initScreens() {
     const g = b.dataset.go;
     if (g === 'title') toTitle();
     else if (g === 'select') openSelect();
-    else { if (g === 'people') buildPeople(); show(g); }
+    else { if (g === 'people') buildPeople(); if (g === 'skins') buildSkins(); show(g); }
   }));
   $('#quitBtn').addEventListener('click', () => { if (isNative && platform === 'android') quitApp(); else toast(tr('quit.toast')); });
   if (platform === 'ios') $('#quitBtn').hidden = true; // Apple déconseille les boutons « Quitter »
@@ -240,6 +294,7 @@ export function initScreens() {
     if (next) next(); else startPlaying();   // le synopsis enchaîne sur la phase 1
   });
   $('#retryBtn').addEventListener('click', () => { Snd.play('tap'); newRun(); });
+  $('#darkBtn').addEventListener('click', () => { Snd.init(); startDark(); });   // péter un câble : mode DarkSide
   $('#againBtn').addEventListener('click', () => { Snd.play('tap'); newRun(); });
   $('#shareBtn').addEventListener('click', shareRun);
   $('#pauseBtn').addEventListener('click', () => pause());

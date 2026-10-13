@@ -11,7 +11,8 @@ import { applyDom } from './i18n/i18n.js';
 import { initInput, resize } from './input.js';
 import { initPlatform, isNative } from './platform/native.js';
 import { render } from './render/renderer.js';
-import { F8, buildSprites, cssTiles, dither, makeBG } from './render/sprites.js';
+import { F8, buildSprites, cssTiles, dither, makeBG, setPlayerLook } from './render/sprites.js';
+import { store } from './core/storage.js';
 import { buildMap, goBack, initScreens, show } from './ui/screens.js';
 import { addEnt, spawnKind } from './game/entities.js';
 
@@ -27,7 +28,8 @@ function loop(now) {
 // Démarrage
 applyDom();
 resize(); buildSprites();
-game.BGC = makeBG(); game.PAT = { red: dither('#F83800'), grey: dither('#7C7C7C') };
+setPlayerLook(store.get('skin', 'classique'), store.get('tone', 0));   // le personnage choisi dans le menu « Personnage »
+game.BGC = makeBG(); game.PAT = { red: dither('#F83800'), grey: dither('#7C7C7C'), black: dither('#000000') };
 cssTiles(); buildMap(); makeAmbient();
 initInput(); initScreens();
 initPlatform({ onPause: () => { pause(); Snd.suspend(); }, onResume: () => Snd.resume(), onBack: goBack });

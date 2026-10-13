@@ -47,6 +47,24 @@ export default {
     }
   },
 
+  // ---------- Spécialités des stations ----------
+  // Dans le couloir d'une station (départ, correspondance ou sortie), la foule change.
+  // mul : multiplie la fréquence d'un personnage · extra : personnages en plus [id, poids]
+  // relou : les Shlaggs vous suivent · vendors : nombre de vendeurs de maïs · cortege : cortèges [min, max] s
+  // Textes : i18n 'station.<id>' = [titre, phrase]
+  stations: {
+    chatelet:     { mul: { shlagg: 2.5, controleur: 2.5 }, relou: true },
+    gdn:          { vendors: 2, mul: { encombrant: 1.5 } },
+    gdl:          { mul: { encombrant: 2.5 } },
+    ladefense:    { mul: { runner: 2.8 } },
+    stadefrance:  { mul: { runner: 1.6 }, groups: true },
+    cdg:          { mul: { encombrant: 3 } },
+    stmichel:     { mul: { theologiste: 3, artiste: 1.8 } },
+    marne:        { mul: { enfant: 3, poussette: 2.5 } },
+    nation:       { cortege: [9, 13] },
+    champdemars:  { mul: { encombrant: 2.2, theologiste: 1.5 } }
+  },
+
   // ---------- Couleurs de l'ambiance ----------
   colors: {
     enamel: '#1D2A5C',          // plaques émaillées bleues (panneaux, HUD, menus)

@@ -25,6 +25,12 @@ export const T = {
   rambarde:     { dmg: 7,  r: 7,  beh: 'pole' },
   controleur:   { dmg: 0,  r: 10, beh: 'ctrl' },
   debout:       { dmg: 2,  r: 9,  beh: 'stand' },
+  sixseven:     { dmg: 5,  r: 10, beh: 'walk' },                     // le « vieux jeune » qui crie SIX SEVEN
+  rat:          { dmg: 3,  r: 6,  beh: 'scurry' },                   // rare : traverse le couloir à toute vitesse
+  mais:         { dmg: 6,  r: 11, beh: 'thrower', station: true },   // vendeur de maïs (Gare du Nord) : lance des épis
+  epi:          { dmg: 5,  r: 6,  beh: 'proj' },                     // épi de maïs lancé
+  // Mode DarkSide uniquement
+  policier:     { dmg: 0,  r: 10, beh: 'police' },
   // Mode Grève
   manifestant:  { dmg: 9,  r: 10, beh: 'march' },
   trottinette:  { dmg: 13, r: 10, beh: 'scoot' },
@@ -41,19 +47,25 @@ export const T = {
   pardon:       { r: 10, kind: 'item' },
   aura:         { r: 10, kind: 'item' },
   gel:          { r: 9,  kind: 'item' },
-  pq:           { r: 9,  kind: 'item' }
+  pq:           { r: 9,  kind: 'item' },
+  ticket:       { r: 9,  kind: 'item' },                             // ticket valide (Sans Navigo, rare)
+  parapluie:    { r: 10, kind: 'item', weapon: true },               // armes débloquées avec les pièces
+  baguette:     { r: 10, kind: 'item', weapon: true }
 };
 
 // Fréquence d'apparition dans les couloirs (plus le nombre est grand, plus c'est fréquent).
 // Les modes (data/modes.js) et les événements du jour (data/events.js) modifient ces poids.
 export const WAVE = [['basique', 5], ['tchipeur', 2], ['shlagg', 1.5], ['susu', 1.4], ['encombrant', 1.6], ['poussette', 1.1],
-                     ['enfant', 1], ['runner', 1], ['voleur', 1], ['theologiste', .7], ['artiste', .6], ['frotteur', .7]];
+                     ['enfant', 1], ['runner', 1], ['voleur', 1], ['theologiste', .7], ['artiste', .6], ['frotteur', .7],
+                     ['sixseven', .55], ['rat', .3]];
 
 // Ordre d'affichage dans « Les gens du métro »
 export const BESTIARY = [
   ['people.avoid', ['basique', 'shlagg', 'tchipeur', 'frotteur', 'susu', 'theologiste', 'voleur', 'artiste', 'enfant', 'poussette', 'encombrant', 'runner', 'rambarde', 'controleur']],
   ['people.rare', ['shlagg_rolex', 'shlagg_shiny']],
+  ['people.stations', ['mais', 'sixseven', 'rat']],
   ['people.modes', ['manifestant', 'trottinette', 'tousseur', 'zombie']],
+  ['people.dark', ['policier']],
   ['people.help', ['mendiant', 'dame']], ['people.regulars', ['debout', 'pigeon']],
-  ['people.items', ['piece', 'feuille', 'pardon', 'aura', 'gel', 'pq']]
+  ['people.items', ['piece', 'feuille', 'pardon', 'aura', 'gel', 'pq', 'ticket', 'parapluie', 'baguette']]
 ];

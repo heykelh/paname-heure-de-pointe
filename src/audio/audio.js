@@ -14,12 +14,14 @@ import { TRACKS } from './tracks.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const KICK_SFX = s => s.tone(120, .14, { type: 'sine', vol: .3, slide: 45, at: .45 });
+// Autres noms de fichiers acceptés pour un même son (ex. game-over.mp3 pour le game over)
+const SAMPLE_ALIAS = { over: 'game-over', win: 'victoire' };
 
 export const Snd = {
   ac: null,
   on: { music: store.get('music', true), sfx: store.get('sfx', true), amb: store.get('amb', true) },
   trackName: 'menu', ovr: null, paused: false, mode: 'none', samples: {}, vols: {}, fileMusic: null,
-  _step: 0, _next: 0, _timer: null,
+  _step: 0, _next: 0, _timer: null, saxing: false, saxLvl: 1, saxT: 0, saxBase: null,
   st: { stepT: 0, beatT: 0, clackT: 0, trainT: 8, tenseT: 0, crowd: 0 },
 
   init() {
@@ -74,6 +76,10 @@ export const Snd = {
        et tous les bruitages de play() : coin, star, shrink, grow, hero, fine, seat, brake, chime,
          doorsOpen, doorsClose, navigo, turnstile, jump, crowdOh, win, over,
          auraOn, auraPop, yeet, shiny, rolex, gel, pq, cough, cortege, bell, notify, streak, grade, record, stolen…
+       v1.1 : darkOn, siren, arrest, smack, squeak (rat), throw (maïs), weapon, smash, ticket, pardonPush, unlock, rage,
+         sixseven, mamie (voix), hit-sixseven, hit-rat, hit-mais, hit-epi, music-darkside, music-sax
+       Les voix (« SIX SEVEN », la mamie) utilisent la synthèse vocale du téléphone quand elle existe ;
+       un fichier sixseven.mp3 ou mamie.mp3 la remplace.
      Tout son absent garde sa version synthétisée. */
   async loadSamples() {
     try {
@@ -152,7 +158,10 @@ export const Snd = {
   /* ---------- bruitages ---------- */
   play(name) {
     if (!this.ac) return;
-    if (this.sample(name)) return;
+    if (this.sample(name) || (SAMPLE_ALIAS[name] && this.sample(SAMPLE_ALIAS[name]))) {
+      if (name === 'over' || name === 'win') this.music('none');   // un fichier remplace le jingle : on coupe la musique
+      return;
+    }
     const r = rand(.94, 1.06);
     switch (name) {
       case 'tap': this.tone(1046 * r, .05, { vol: .06 }); break;
@@ -233,6 +242,27 @@ export const Snd = {
       case 'stolen': this.tone(392, .15, { type: 'sawtooth', vol: .05, lp: 1400 }); this.tone(330, .35, { type: 'sawtooth', vol: .05, lp: 1400, at: .16, vib: [6, 10] }); break;   // « oh nooon »
       case 'grade': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, .15, { type: 'square', vol: .06, at: i * .09 })); KICK_SFX(this); break;
       case 'record': this.duck(.2, 2); [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { this.tone(f, .14, { type: 'square', vol: .06, at: i * .1 }); this.tone(f / 2, .14, { type: 'triangle', vol: .12, at: i * .1 }); }); break;
+      // ---- v1.1 ----
+      case 'darkOn': // on pète un câble : grondement, accord dissonant, battement
+        this.duck(.15, 2.5); this.noise(1.6, { ftype: 'lowpass', f: 90, to: 400, vol: .5, brown: true, attack: .2 });
+        [55, 58.3, 82.4].forEach(f => this.tone(f, 1.8, { type: 'sawtooth', vol: .07, lp: 700, attack: .1 }));
+        this.tone(880, 1.2, { type: 'square', vol: .03, slide: 110, at: .2 }); break;
+      case 'siren': // sirène de police (deux tons)
+        for (let i = 0; i < 4; i++) this.tone(i % 2 ? 660 : 880, .32, { type: 'square', vol: .035, lp: 2500, at: i * .33 }); break;
+      case 'arrest': this.play('siren'); this.noise(.12, { f: 2500, q: 2, vol: .3, at: .2 }); this.tone(1200, .25, { type: 'square', vol: .05, slide: 300, at: .3 }); break;
+      case 'smack': this.noise(.08, { f: 1400, q: .8, vol: .35 }); this.tone(180 * r, .15, { type: 'square', vol: .08, slide: 60, lp: 1200 }); break;
+      case 'squeak': for (let i = 0; i < 3; i++) this.tone(rand(2400, 3200), .05, { type: 'sine', vol: .08, slide: rand(3000, 4000), at: i * .07 }); break;
+      case 'throw': this.noise(.25, { f: 500, to: 3000, q: 1.5, vol: .14 }); this.tone(500, .2, { type: 'triangle', vol: .05, slide: 900 }); break;
+      case 'weapon': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, .1, { type: 'square', vol: .06, at: i * .05 })); this.noise(.3, { ftype: 'highpass', f: 5000, vol: .06, at: .25 }); break;
+      case 'smash': this.noise(.15, { ftype: 'lowpass', f: 900, vol: .45, brown: true }); this.tone(140, .3, { type: 'square', vol: .1, slide: 50, lp: 900 });
+        [784, 988, 1319].forEach((f, i) => this.tone(f, .12, { type: 'square', vol: .06, at: .25 + i * .08 })); break;
+      case 'ticket': this.tone(1760, .07, { type: 'sine', vol: .14 }); this.tone(2349, .14, { type: 'sine', vol: .14, at: .08 }); this.tone(3136, .2, { type: 'sine', vol: .08, at: .2 }); break;
+      case 'pardonPush': this.noise(.12, { f: 900, to: 2400, q: 1, vol: .16 }); this.tone(520 * r, .12, { type: 'triangle', vol: .08, slide: 780 }); break;
+      case 'unlock': this.duck(.3, 1.4); [523, 784, 1047, 1568, 2093].forEach((f, i) => { this.tone(f, .16, { type: 'square', vol: .05, at: i * .08 }); this.tone(f * 1.5, .1, { type: 'sine', vol: .03, at: i * .08 + .04 }); }); break;
+      case 'rage': this.tone(110, .6, { type: 'sawtooth', vol: .09, slide: 220, lp: 1500 }); this.noise(.5, { f: 300, to: 1500, q: 1, vol: .2 }); break;
+      case 'sixseven': // « SIX… SEVEN ! »
+        if (!this.say(['six', 'seven !'], { lang: 'en-US', pitch: 1.15, rate: 1.1, gap: .05 })) { this.tone(392, .2, { type: 'square', vol: .06, slide: 330, lp: 1600 }); this.tone(523, .3, { type: 'square', vol: .06, slide: 440, lp: 1600, at: .3 }); }
+        break;
       case 'crowdOh': for (let i = 0; i < 4; i++) this.tone(rand(230, 330), .7, { type: 'sawtooth', vol: .025, slide: rand(160, 200), lp: 900, attack: .08, at: .15 + i * .03 }); this.noise(.6, { f: 700, q: .8, vol: .08, at: .15, attack: .1 }); break; // « ohhh ! » de la foule
     }
   },
@@ -293,10 +323,39 @@ export const Snd = {
       case 'tousseur': this.play('cough'); break;
       case 'zombie': // grognement de zombie
         this.tone(95 * r, .7, { type: 'sawtooth', vol: .12, slide: 70, vib: [9, 18], lp: 700, at: .03, attack: .08 }); this.noise(.6, { ftype: 'lowpass', f: 500, vol: .2, brown: true, at: .05 }); break;
+      case 'sixseven': this.play('sixseven'); break;
+      case 'rat': this.play('squeak'); break;
+      case 'epi': this.noise(.06, { ftype: 'lowpass', f: 800, vol: .3, brown: true }); this.tone(300, .1, { type: 'triangle', vol: .08, slide: 200, at: .03 }); break;   // « tchok » de l'épi
+      case 'mais': this.tone(600, .12, { type: 'triangle', vol: .1, slide: 500, at: .03 }); this.tone(500, .18, { type: 'triangle', vol: .1, slide: 380, at: .17 }); break;
       case 'debout': // « hmpf »
         this.tone(200 * r, .14, { type: 'triangle', vol: .09, slide: 160 }); this.noise(.08, { ftype: 'lowpass', f: 500, vol: .1 }); break;
       default: this.tone(260 * r, .1, { type: 'triangle', vol: .08, slide: 200, at: .03 });
     }
+  },
+
+  /* ---------- voix ----------
+     say(texte, options) : synthèse vocale du téléphone / navigateur (si elle existe).
+     Renvoie false si elle n'est pas disponible (le jeu joue alors un son de remplacement). */
+  say(text, o = {}) {
+    const S = window.speechSynthesis;
+    if (!this.on.sfx || !S || typeof SpeechSynthesisUtterance === 'undefined') return false;
+    try {
+      const parts = Array.isArray(text) ? text : [text];
+      const voices = S.getVoices ? S.getVoices() : [];
+      const lang = o.lang || 'fr-FR', base = lang.slice(0, 2);
+      const pool = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(base));
+      const voice = (o.female && pool.find(v => /female|femme|amelie|amélie|audrey|marie|julie|samantha|zira|google fran/i.test(v.name))) || pool[0] || null;
+      S.cancel();
+      parts.forEach(p => { const u = new SpeechSynthesisUtterance(p); u.lang = lang; if (voice) u.voice = voice; u.pitch = o.pitch ?? 1; u.rate = o.rate ?? 1; u.volume = 1; S.speak(u); });
+      return true;
+    } catch (e) { return false; }
+  },
+  // La mamie à qui l'on cède sa place : voix chevrotante de grand-mère
+  mamie(text, lang) {
+    if (this.sample('mamie')) return;
+    if (this.say(text, { lang: lang === 'en' ? 'en-GB' : 'fr-FR', pitch: 1.55, rate: .78, female: true })) return;
+    // pas de synthèse vocale : petite mélodie chevrotante
+    [660, 620, 700, 560].forEach((f, i) => this.tone(f, .22, { type: 'triangle', vol: .09, vib: [7, 22], at: i * .2, slide: f * .93 }));
   },
 
   /* ---------- musique ----------
@@ -366,9 +425,15 @@ export const Snd = {
       st.stepT = c.boost ? .17 : .28; st.foot = !st.foot;
       this.noise(.045, { ftype: 'highpass', f: st.foot ? 2600 : 2200, vol: m === 'wagon' ? .04 : .07 });
     }
-    // sérénité basse : battements de cœur + musique étouffée
+    // sérénité très basse : le saxophone arrive… et joue de plus en plus fort (désactivé en DarkSide)
     const ser = c.ser ?? 100;
-    this.stressF.frequency.setTargetAtTime(ser < 30 ? 700 + ser * 40 : 20000, t, .3);
+    if (!c.dark && c.sax && ser < c.sax) {
+      if (!this.saxing || this.trackName !== 'sax') { if (this.trackName !== 'sax') this.saxBase = this.trackName; this.saxing = true; this.saxT = 0; this.music('sax'); }
+      this.saxT += dt; this.saxLvl = Math.min(3.2, .35 + this.saxT * .22);
+      if (this.fileMusic && this.fileMusic.name === 'sax') this.fileMusic.g.gain.setTargetAtTime(1.6 * this.saxLvl * (this.vols['music-sax'] ?? 1) / 2, t, .3);
+    } else if (this.saxing && (c.dark || !c.sax || ser >= (c.sax || 20) + 5)) { this.saxing = false; if (this.trackName === 'sax') this.music(this.saxBase || 'corridor'); }
+    // sérénité basse : battements de cœur + musique étouffée (sauf pendant le saxophone, qui doit s'entendre !)
+    this.stressF.frequency.setTargetAtTime(ser < 30 && !this.saxing && !c.dark ? 700 + ser * 40 : 20000, t, .3);
     if (ser < 30 && (st.beatT -= dt) <= 0) {
       st.beatT = .55 + ser / 60;
       const v = .25 + (30 - ser) / 60;

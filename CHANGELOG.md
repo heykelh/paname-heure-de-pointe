@@ -5,6 +5,52 @@ Les dates sont celles des commits sur GitHub (`heykelh/paname-heure-de-pointe`) 
 
 ---
 
+## v1.1.0 — « DarkSide » (octobre 2026)
+
+### Mode DarkSide
+- Quand la sérénité tombe à zéro, l'écran de game over propose de **péter un câble** (une fois par course).
+- Ambiance apocalyptique : teinte rouge sombre, vignette, cendres qui tombent, éclairs, musique originale « darkside ». Le personnage a les yeux rouges, les sourcils froncés et de la vapeur qui sort des oreilles.
+- La jauge de sérénité devient la **jauge de MALVEILLANCE** (« M ») : elle monte en bousculant les gens, en les volant (pièces), en effrayant les pigeons et les rats, et redescend toute seule. Jauge pleine : **rage** (vitesse ×1,3).
+- Si la malveillance retombe à zéro : **retour au calme** (sérénité 30 %), la course continue normalement (titre « Phénix du RER »).
+- **Policiers** (uniquement en DarkSide) : ils vous poursuivent, montent dans le wagon aux stations ; s'ils vous touchent, vous êtes **arrêté**. Semés au bout de 14 s.
+- Écran de fin sombre avec ses propres statistiques (victimes, pièces volées, pigeons martyrisés, rats écrasés, mendiants dépouillés, mamies poussées, contrôleurs renversés, policiers semés, malveillance max), 12 titres sombres, record « darkside » et carte de partage sombre.
+
+### Nouveaux personnages
+- **Le vieux jeune** : 45 ans, casquette à l'envers, il crie **« SIX SEVEN ! »** (voix du téléphone) quand on le bouscule.
+- **Le rat** (rare) : traverse le couloir à toute vitesse.
+- **Le vendeur de maïs** (Gare du Nord) : il vous lance des épis de maïs, à esquiver.
+- **Le policier** (DarkSide).
+
+### Spécialités des stations
+- Châtelet : plus de contrôleurs et des Shlaggs **relous** qui vous suivent (« HÉ ! »). Gare du Nord : vendeurs de maïs. Gare de Lyon et CDG : valises. La Défense : traders qui courent. Stade de France : supporters en bande. Saint-Michel : théologistes et musiciens. Marne-la-Vallée : enfants et poussettes. Nation : cortèges. Champ de Mars : touristes. Annoncées par une notification.
+
+### Objets
+- **Armes débloquées avec les pièces** : à 15 pièces ramassées, le *Parapluie de la justice* apparaît sur le côté ; à 35, la *Baguette tradition*. Ramassez-la, puis touchez un voleur : **« Menace éliminée ! »**, héroïsme +2 (2 utilisations, 25 s).
+- **Ticket valide** (Sans Navigo, rare) : immunisé contre les contrôleurs pour toute la course. Mentionné à la fin : « T'as récupéré un ticket par terre, t'as pas honte ? ».
+- **Aura de sécurité** : éjecter des gens coûte désormais de l'héroïsme (−1 toutes les 3 éjections), signalé par une notification et dans les statistiques.
+- **Pardon** : chaque bousculade est notifiée avec un mot drôle (« Dégage ! », « Oupla ! », « Barre-toi ! », « Pardon, pardon… ») et la personne est écartée.
+
+### HUD et notifications
+- Le smiley de la jauge est remplacé par un grand **S** (sérénité), ou **M** (malveillance) en DarkSide.
+- Notifications avec un **portrait de la tête aux épaules** (agrandi ×2) et une nouvelle police pixel 5×7 plus lisible.
+- La **mamie** remercie avec une **voix de grand-mère** quand on lui cède sa place, et apparaît en notification.
+
+### Le personnage
+- Menu **Personnage** sur l'écran titre : 10 skins (4 libres, 6 à débloquer : Héros, Gréviste, Infirmier, Doré, Shiny, Punk) et 4 teintes de peau.
+- Le joueur est toujours repérable : **contour jaune**, **flèche** au-dessus de la tête et anneau au sol.
+- Graphismes des personnages améliorés : marche en 4 images (bras qui se balancent), reflets dans les cheveux, barbes, moustaches, lunettes, lunettes noires, joues roses, nouvelles coiffures (béret, bandeau, crête, casquette à l'envers).
+
+### Son
+- **Saxophone** (composition originale) : sous 20 % de sérénité, il arrive et joue **de plus en plus fort** (titre « Saxophoniste du désespoir »). Un fichier `music-sax.mp3` peut le remplacer.
+- Nouveaux sons : sirène, arrestation, rage, claque, couinement du rat, lancer de maïs, arme, « BAM », ticket, déblocage de skin…
+- Correction : ton fichier `game-over.mp3` est maintenant bien utilisé pour le game over (avant, seul `over.mp3` était reconnu).
+- Aucun son existant n'a été modifié.
+
+### Titres
+- 21 nouveaux titres (Phénix du RER, Ramasseur de ticket, Justicier du RER, Bulldozer de l'aura, Saint du RER, Épouvantail à maïs, Fan de SIX SEVEN, Radin d'or, Fusée de Châtelet, Touriste du dimanche…) + titres par défaut tirés au hasard, et 12 titres DarkSide.
+
+---
+
 ## v1.0.0 — « Grève & Pandémie » (octobre 2026)
 
 La première version complète du jeu. Objectif : que chaque partie soit une expérience différente, drôle et partageable.

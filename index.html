@@ -25,6 +25,7 @@
     <div class="ledge blocks"></div>
     <div class="menu stack">
       <button class="btn go" data-go="select" data-i18n="menu.play"></button>
+      <button class="btn" data-go="skins" data-i18n="menu.skins"></button>
       <button class="btn" data-go="people" data-i18n="menu.people"></button>
       <button class="btn" data-go="options" data-i18n="menu.options"></button>
       <button class="btn" id="quitBtn" data-i18n="menu.quit"></button>
@@ -49,6 +50,14 @@
   <section class="screen page" id="s-people">
     <h2 data-i18n="people.title"></h2>
     <div class="people" id="peopleList"></div>
+    <div class="foot"><button class="btn" data-go="title" data-i18n="common.back"></button></div>
+  </section>
+
+  <section class="screen page" id="s-skins">
+    <h2 data-i18n="skins.title"></h2>
+    <div class="box skinTop"><canvas id="skinPreview" width="64" height="80"></canvas><div><b id="skinName"></b><p data-i18n="skins.hint"></p></div></div>
+    <div class="skinGrid" id="skinGrid"></div>
+    <div class="toggle"><span data-i18n="skins.tone"></span><div id="toneRow" class="toneRow"></div></div>
     <div class="foot"><button class="btn" data-go="title" data-i18n="common.back"></button></div>
   </section>
 
@@ -92,13 +101,14 @@
     <h2 id="ovT"></h2>
     <p id="ovP"></p>
     <p id="ovS" class="ovs"></p>
+    <div class="box darkBox" id="darkBox" hidden><p data-i18n="dark.offerP"></p><button class="btn dark" id="darkBtn" data-i18n="dark.offer"></button></div>
     <div class="foot stack"><button class="btn go" id="retryBtn" data-i18n="over.retry"></button><button class="btn quiet" data-go="title" data-i18n="common.mainMenu"></button></div>
   </section>
 
   <section class="screen page" id="s-win">
     <div class="box ticket">
       <div class="stamp" id="wStamp"></div>
-      <div class="kicker" data-i18n="win.kicker"></div>
+      <div class="kicker" id="wKicker" data-i18n="win.kicker"></div>
       <h2 id="wT"></h2>
       <div class="titlecard"><div class="grade" id="wGrade"></div><div class="tt"><b id="wTitle"></b><small id="wWhy"></small></div></div>
       <div class="score"><span data-i18n="win.score"></span><b id="wScore"></b><em id="wRecord"></em></div>

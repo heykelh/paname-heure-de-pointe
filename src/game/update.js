@@ -10,7 +10,8 @@ import { T } from '../data/characters.js';
 import { trAny, trPair } from '../i18n/i18n.js';
 import { input } from '../input.js';
 import { haptic } from '../platform/native.js';
-import { bonusTouch, collide, eventOf, fine, hurt, inCone, pickItem, pushOut, spawnScroll, yeet } from './entities.js';
+import { darkHit, policeMove, updateDark } from './dark.js';
+import { bonusTouch, collide, eventOf, fine, hurt, inCone, pickItem, pushOut, spawnScroll, throwCorn, yeet } from './entities.js';
 import { gatesPending, updateGates } from './gates.js';
 import { notify, popup, updateNotes } from './notify.js';
 import { phaseDone } from './run.js';
@@ -19,7 +20,7 @@ import { dameTouch, moveWalker, updateTicker, updateWagon } from './wagon.js';
 const STREAK = 15;   // secondes sans bousculade pour une « série zen »
 
 export function update(dt) {
-  const run = game.run, P = game.phase, pl = P.pl, wagon = P.kind === 2, E = eventOf();
+  const run = game.run, P = game.phase, pl = P.pl, wagon = P.kind === 2, E = eventOf(), dark = run.darkOn;
   run.time += dt; P.t += dt; updateTicker(dt); updateNotes(dt);
 
   // Défilement (s'arrête quand l'arrivée est en vue)
@@ -28,8 +29,8 @@ export function update(dt) {
   if (gatesPending()) S = 0;   // on ne défile qu'une fois les tourniquets passés
   if (!wagon) { P.prog += S * dt; P.scroll = (P.scroll + S * dt) % 768; }
 
-  // Joueur : clavier ou doigt (sol glissant les jours de pluie)
-  const sp = CFG.player.speed * (pl.boost > 0 ? CFG.leaf.speedMul : 1), ox = pl.x, oy = pl.y;
+  // Joueur : clavier ou doigt (sol glissant les jours de pluie, rage en DarkSide)
+  const sp = CFG.player.speed * (pl.boost > 0 ? CFG.leaf.speedMul : 1) * (pl.frenzy > 0 ? 1.3 : 1), ox = pl.x, oy = pl.y;
   let mx = 0, my = 0, wx = 0, wy = 0; const k = input.keys;
   if (k.arrowleft || k.q || k.a) mx -= 1; if (k.arrowright || k.d) mx += 1; if (k.arrowup || k.z || k.w) my -= 1; if (k.arrowdown || k.s) my += 1;
   if (mx || my) { const m = Math.hypot(mx, my); wx = mx / m * sp; wy = my / m * sp; }
@@ -44,6 +45,7 @@ export function update(dt) {
   pl.x = clamp(pl.x, minX, maxX); pl.y = clamp(pl.y, minY, H - 32);
   const wasSmall = pl.boost > 0;
   pl.inv = Math.max(0, pl.inv - dt); pl.boost = Math.max(0, pl.boost - dt); pl.pardon = Math.max(0, pl.pardon - dt); pl.aura = Math.max(0, pl.aura - dt);
+  if (pl.weapon && (pl.weapon.t -= dt) <= 0) pl.weapon = null;
   pl.r = pl.boost > 0 ? CFG.leaf.radius : CFG.player.radius;
   if (wasSmall && pl.boost <= 0) Snd.play('grow');
 
@@ -60,37 +62,45 @@ export function update(dt) {
   if (!wagon) { updateGates(dt); spawnScroll(dt); } else updateWagon(dt);
   if (game.state !== 'play') return;
 
-  // Canicule : la sérénité fond toute seule dans les couloirs
-  if (E.drain && !wagon) hurt(E.drain * dt, true);
-  if (game.state !== 'play') return;
-
-  // Série zen : X secondes sans bousculade = des pièces en bonus
-  run.streak += dt;
-  if (run.streak >= STREAK * (run.streakLv + 1)) {
-    run.streakLv++; const c = run.streakLv * 2; run.coins += c;
+  if (dark) { updateDark(dt); }
+  else {
+    // Canicule : la sérénité fond toute seule dans les couloirs
+    if (E.drain && !wagon) hurt(E.drain * dt, true);
+    if (game.state !== 'play') return;
+    // Saxophone : le temps passé sous les 20 % (pour le titre de fin)
+    if (run.ser < CFG.sax) {
+      if (!run.saxNoted) { run.saxNoted = true; const [t, sub] = trPair('n.sax'); notify(t, sub, { icon: 'sax', col: 'gold', key: 'sax', quiet: true }); }
+      run.st.saxTime += dt;
+    } else if (run.ser > CFG.sax + 10) run.saxNoted = false;
+    // Série zen : X secondes sans bousculade = des pièces en bonus
+    run.streak += dt;
+    if (run.streak >= STREAK * (run.streakLv + 1)) {
+      run.streakLv++; const c = run.streakLv * 2; run.coins += c;
+      run.st.bestStreak = Math.max(run.st.bestStreak, Math.floor(run.streak));
+      Snd.play('streak');
+      const [t, sub] = trPair('n.streak', { n: run.streakLv, s: STREAK * run.streakLv, c });
+      notify(t, sub, { icon: 'hero', col: 'green', key: 'streak', quiet: true, pop: { x: pl.x, y: pl.y - 30, text: '+' + c, col: 'gold' } });
+    }
     run.st.bestStreak = Math.max(run.st.bestStreak, Math.floor(run.streak));
-    Snd.play('streak');
-    const [t, sub] = trPair('n.streak', { n: run.streakLv, s: STREAK * run.streakLv, c });
-    notify(t, sub, { icon: 'hero', col: 'green', key: 'streak', quiet: true, pop: { x: pl.x, y: pl.y - 30, text: '+' + c, col: 'gold' } });
   }
-  run.st.bestStreak = Math.max(run.st.bestStreak, Math.floor(run.streak));
 
   // Comportements des personnages
   let nearCtrl = 0;
   for (const e of P.ents) {
     const D = T[e.type]; e.t += dt;
-    if (e.yeet !== undefined) { // éjecté par la bulle : il s'envole en tournoyant, puis « POF »
+    if (e.yeet !== undefined) { // éjecté : il s'envole en tournoyant, puis « POF »
       e.yeet += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vy += 200 * dt;
-      if (e.yeet > .5) { e.dead = true; (P.puffs = P.puffs || []).push({ x: e.x, y: e.y, t: 0 }); }
+      if (e.yeet > .5) { e.dead = true; (P.puffs = P.puffs || []).push({ x: e.x, y: e.y, t: 0, smash: e.smash }); }
       continue;
     }
     if (e.go) { moveWalker(e, dt); continue; }   // wagon : voyageur qui monte ou descend
     let beh = D.beh;
     if (wagon && (beh === 'walk' || beh === 'charge' || beh === 'march' || beh === 'scoot')) beh = 'wander';
+    if (e.relou) beh = 'home';                    // Shlagg relou de Châtelet : il vous colle
     switch (beh) {
       case 'wander': if ((e.k -= dt) <= 0) { e.k = rnd(.8, 2); const a = rnd(0, 6.28), v = wagon ? 26 : 30; e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v; } break;
       case 'erratic': if ((e.k -= dt) <= 0) { e.k = rnd(.25, .6); const a = rnd(0, 6.28); e.vx = Math.cos(a) * 88; e.vy = Math.sin(a) * 88; } break;
-      case 'home': { const dx = pl.x - e.x, dy = pl.y - e.y, d = Math.hypot(dx, dy) || 1, v = d < 190 ? 42 : 0; e.vx = dx / d * v; e.vy = dy / d * v; break; }
+      case 'home': { const dx = pl.x - e.x, dy = pl.y - e.y, d = Math.hypot(dx, dy) || 1, v = d < 190 ? (e.relou ? 34 : 42) : 0; e.vx = dx / d * v; e.vy = dy / d * v; break; }
       case 'zombie': { const dx = pl.x - e.x, dy = pl.y - e.y, d = Math.hypot(dx, dy) || 1, v = d < 260 ? 28 : 8; e.vx = dx / d * v + Math.sin(e.t * 3) * 6; e.vy = dy / d * v; break; }
       case 'flee': { const dx = e.x - pl.x, dy = e.y - pl.y, d = Math.hypot(dx, dy) || 1;
         if (d < 130) { e.vx = dx / d * 44; e.vy = dy / d * 30; } else if ((e.k -= dt) <= 0) { e.k = rnd(.8, 2); const a = rnd(0, 6.28); e.vx = Math.cos(a) * 30; e.vy = Math.sin(a) * 30; } break; }
@@ -98,21 +108,30 @@ export function update(dt) {
       case 'charge': e.vx = 0; e.vy = 110; break;
       case 'march': e.vy = 0; break;                         // cortège : avance droit, en rang
       case 'scoot': break;                                    // trottinette : garde sa trajectoire, rebondit sur les murs
+      case 'scurry': break;                                   // rat : traverse à toute vitesse
+      case 'proj': e.life -= dt; if (e.life <= 0) e.dead = true; break;   // épi de maïs
+      case 'thrower': e.vx = 0; e.vy = 0;                     // vendeur de maïs : lance des épis quand on approche
+        if (!dark && Math.hypot(pl.x - e.x, pl.y - e.y) < 280 && (e.throwT -= dt) <= 0) { e.throwT = rnd(1.4, 2.2); throwCorn(e); }
+        break;
+      case 'police': policeMove(e, dt, S); break;
       case 'runner': if (e.t < .9) { e.vx = 0; e.vy = -S; } else { e.armed = true; e.vy = 260; } break;
-      case 'ctrl': e.vx = 0; e.vy = 0; e.ang = Math.PI / 2 + Math.sin(P.t * e.sw + e.ph) * .75; if (!e.spent) nearCtrl = Math.max(nearCtrl, clamp(1 - (Math.hypot(pl.x - e.x, pl.y - e.y) - 60) / 120, 0, 1)); break;
+      case 'ctrl': e.vx = 0; e.vy = 0; e.ang = Math.PI / 2 + Math.sin(P.t * e.sw + e.ph) * .75;
+        if (!e.spent && !run.ticket && !dark) nearCtrl = Math.max(nearCtrl, clamp(1 - (Math.hypot(pl.x - e.x, pl.y - e.y) - 60) / 120, 0, 1)); break;
       case 'dame': break;
       case 'pigeon': if (!e.fly) { e.vx = 0; e.vy = 0; } break;
       default: e.vx = 0; e.vy = 0;
     }
-    e.x += e.vx * dt; e.y += (e.vy + (wagon ? 0 : S)) * dt;
-    if (e.type === 'dame' || e.type === 'debout' || e.type === 'pigeon') continue;
-    if (beh === 'march') { if (e.x < -90 || e.x > 450) e.dead = true; continue; }
+    e.x += e.vx * dt; e.y += (e.vy + (wagon || beh === 'proj' ? 0 : S)) * dt;
+    if (e.type === 'dame' || e.type === 'debout' || e.type === 'pigeon' || beh === 'proj') continue;
+    if (beh === 'march' || beh === 'scurry') { if (e.x < -90 || e.x > 450) e.dead = true; continue; }
+    if (beh === 'police') { e.x = clamp(e.x, 40, 320); continue; }
     const lo = wagon ? 124 : 36, hi = wagon ? 236 : 324;
     if (e.x < lo) { e.x = lo; e.vx = Math.abs(e.vx); } if (e.x > hi) { e.x = hi; e.vx = -Math.abs(e.vx); }
     if (wagon) { if (e.y < HUD + 24) { e.y = HUD + 24; e.vy = Math.abs(e.vy); } if (e.y > H - 34) { e.y = H - 34; e.vy = -Math.abs(e.vy); } }
     else if (P.esc && P.escY < H && e.y > P.escY && e.y < P.escY + 300 && D.kind !== 'item') e.x = clamp(e.x, 140, 220);
   }
-  P.ents = wagon ? P.ents.filter(e => !e.dead) : P.ents.filter(e => !e.dead && e.y < H + 50 && e.y > -500 && !(e.fly && e.y < 20));
+  P.ents = wagon ? P.ents.filter(e => !e.dead && e.y > -60 && e.y < H + 60) : P.ents.filter(e => !e.dead && e.y < H + 50 && e.y > -500 && !(e.fly && e.y < 20));
+  if (wagon) P.ents = P.ents.filter(e => !(e.fly && e.y < 20));
 
   // Collisions
   const auraR = CFG.aura.radius;
@@ -121,6 +140,15 @@ export function update(dt) {
     const D = T[e.type], d = Math.hypot(pl.x - e.x, pl.y - e.y);
     if (D.kind === 'item') { if (d < pl.r + e.r) pickItem(e); continue; }
     if (D.kind === 'bonus') { if (d < pl.r + e.r + 2) bonusTouch(e); continue; }
+    // DarkSide : tout le monde est une cible (sauf les objets), la police vous arrête
+    if (dark) {
+      if (e.type === 'rambarde' || e.type === 'epi') continue;
+      if (e.type === 'pigeon' && !e.fly && d < 30) { e.fly = true; e.vx = rnd(-70, 70); e.vy = -150; darkHit(e); continue; }
+      if (e.type === 'debout' && d < e.r + pl.r) { darkHit(e); continue; }
+      if (e.type !== 'pigeon' && e.type !== 'debout' && d < pl.r + e.r) { darkHit(e); if (game.state !== 'play') return; }
+      continue;
+    }
+    if (e.type === 'policier') continue;
     if (e.type === 'controleur') { if (!e.spent && inCone(e, pl)) fine(e); if (game.state !== 'play') return; continue; }
     if (e.type === 'pigeon') {
       if (!e.fly && d < 46) {
@@ -133,10 +161,12 @@ export function update(dt) {
       const rr = e.r + pl.r + (pl.aura > 0 ? auraR - pl.r : 0);
       if (d < rr && !pl.seat) {
         const ux = d > .01 ? (e.x - pl.x) / d : 1, uy = d > .01 ? (e.y - pl.y) / d : 0;
-        if (pl.aura > 0) { e.x = pl.x + ux * rr; e.y = pl.y + uy * rr; }
-        else {
+        if (pl.aura > 0 || pl.pardon > 0) {
+          e.x = pl.x + ux * (rr + 4); e.y = pl.y + uy * (rr + 4);
+          if (pl.pardon > 0 && e.cd <= 0) { e.cd = 1.2; const w = trAny('pardon.words'); Snd.play('pardonPush'); notify(w, trPair('char.debout')[0], { ent: e, col: 'gold', key: 'pardonHit', quiet: true, pop: { x: e.x, y: e.y - 24, text: w, col: 'gold' } }); }
+        } else {
           pl.x = e.x - ux * rr; pl.y = e.y - uy * rr;
-          if (e.cd <= 0 && pl.pardon <= 0 && !e.calm) {
+          if (e.cd <= 0 && !e.calm) {
             e.cd = 1.6; hurt(CFG.wagon.standDmg, true); Snd.hit('debout'); haptic('light');
             popup(e.x, e.y - 24, '-' + CFG.wagon.standDmg, 'red');
             if (Math.random() < .45) notify(trPair('char.debout')[0], trAny('stand'), { ent: e, col: 'grey', key: 'stand', quiet: true });
@@ -168,7 +198,7 @@ export function update(dt) {
     if (e.armed === false) continue;
     if (d < pl.r + e.r) {
       e.cd = 1.2; collide(e);
-      if (e.type === 'voleur') { e.done = true; e.vx = (e.x < 180 ? -1 : 1) * 160; e.vy = -40; }
+      if (e.type === 'voleur' && !e.smash) { e.done = true; e.vx = (e.x < 180 ? -1 : 1) * 160; e.vy = -40; }
       if (game.state !== 'play') return;
     }
   }
@@ -176,9 +206,10 @@ export function update(dt) {
   // Ambiance sonore selon la situation
   const moved = Math.hypot(pl.x - ox, pl.y - oy) > 20 * dt;
   Snd.frame(dt, {
-    moving: moved && !pl.seat, boost: pl.boost > 0, ser: run.ser, doorsOpen: P.doorsOpen > 0,
+    moving: moved && !pl.seat, boost: pl.boost > 0 || pl.frenzy > 0, ser: dark ? 100 : run.ser, doorsOpen: P.doorsOpen > 0,
     crowd: Math.min(1, P.ents.filter(e => !T[e.type].kind).length / (wagon ? 30 : 14)),
-    escalator: P.esc && P.escY > -320 && P.escY < H, nearCtrl, wagonSpeed: wagon ? Math.min(1, P.t / 3) : 0
+    escalator: P.esc && P.escY > -320 && P.escY < H, nearCtrl, wagonSpeed: wagon ? Math.min(1, P.t / 3) : 0,
+    sax: CFG.sax, dark
   });
 
   // Fin de phase

@@ -16,7 +16,7 @@ export const CFG = {
   // Objets
   leaf:   { duration: 8, radius: 6, speedMul: 1.3 },  // Feuille de légèreté : on rapetisse
   pardon: { duration: 8 },                            // Pardon (mains jointes) : invincible
-  aura:   { duration: 7, radius: 34 },                // Aura de sécurité : bulle qui éjecte les gêneurs
+  aura:   { duration: 7, radius: 34, heroCostEvery: 3 },  // Aura de sécurité : bulle qui éjecte les gêneurs (−1 héroïsme toutes les 3 éjections)
   gel:    { heal: 15 },                               // Gel hydroalcoolique (mode Pandémie)
   itemEvery: [8, 12],       // délai entre deux objets dans les couloirs (s)
 
@@ -37,6 +37,20 @@ export const CFG = {
     doorTime: 4.2,          // durée d'ouverture des portes en station (s)
     seatLeaveChance: .18,   // chance qu'un voyageur assis descende à chaque station (libère une place)
     boardSeatChance: .4     // chance qu'un voyageur qui monte fonce sur une place libre
+  },
+
+  // Armes débloquées en ramassant des pièces (pour neutraliser les voleurs)
+  weapon: { at: [15, 35], duration: 25, uses: 2, hero: 2 },
+  ticketChance: .18,        // Sans Navigo : chance qu'un objet soit un « ticket valide » (une fois par course)
+  sax: 20,                  // en dessous de ce % de sérénité, le saxophone monte
+
+  // Mode DarkSide (après avoir pété un câble)
+  dark: {
+    start: 60, decay: 2.2,                         // malveillance de départ, perte par seconde (on se calme…)
+    gain: { hit: 7, steal: 5, pigeon: 6, rat: 12, beggar: 18, mamie: 20, ctrl: 10 },
+    policeEvery: [6, 10], policeSpeed: 64,         // apparition et vitesse des policiers
+    frenzy: 4,                                     // secondes de rage (vitesse ×1,3) quand la jauge est pleine
+    calmSer: 30                                    // sérénité retrouvée si la malveillance retombe à zéro
   },
 
   // Notifications du HUD

@@ -48,6 +48,19 @@ const SPOOKY = [['E2', ['E4', 'G4', 'B4']], ['C2', ['C4', 'E4', 'G4']], ['A1', [
 // Aura de sécurité : petite boucle « bulle » aérienne
 const BULLE = ['C6', 'E6', 'G6', 'C7', 'G6', 'E6', 'D6', 'G6'];
 
+// DarkSide : ambiance apocalyptique (ré mineur, basse distordue, triton, cloches)
+const DARK = [['D1', ['D3', 'F3', 'Gs3']], ['D1', ['D3', 'F3', 'A3']], ['As0', ['As2', 'D3', 'F3']], ['A0', ['A2', 'Cs3', 'Gs3']]];
+// Saxophone (composition originale, style ballade langoureuse) : [note, durée en croches]
+const SAX = [['A4', 2], ['C5', 1], ['D5', 1], ['E5', 3], [null, 1], ['G5', 1], ['E5', 1], ['D5', 2], ['C5', 2], ['A4', 4], [null, 2],
+             ['C5', 1], ['D5', 1], ['E5', 2], ['G5', 2], ['A5', 3], ['G5', 1], ['E5', 2], ['D5', 2], ['E5', 6], [null, 2]];
+const SAX_STEPS = []; SAX.forEach(([n, d]) => { SAX_STEPS.push([n, d]); for (let i = 1; i < d; i++) SAX_STEPS.push([undefined, 0]); });
+const saxNote = (s, f, d, at, vol) => {
+  const lvl = s.saxLvl || 1;
+  s.tone(f, d, { type: 'sawtooth', vol: vol * lvl, at, lp: 1800, vib: [5.5, 6], attack: .06, bus: s.musicIn });
+  s.tone(f, d, { type: 'triangle', vol: vol * .8 * lvl, at, vib: [5.5, 6], attack: .05, bus: s.musicIn });
+  s.noise(Math.min(d, .25), { f: f * 3, q: 3, vol: .012 * lvl, at, bus: s.musicIn });   // souffle
+};
+
 export const TRACKS = {
   menu: { bpm: 150, play: (s, i, at, d) => musette(s, i, at, d, true) },
   corridor: { bpm: 176, play: (s, i, at, d) => { musette(s, i, at, d, Math.floor(i / 48) % 2 === 0); if (i % 6 === 0) HAT(s, at, .02); } },
@@ -94,5 +107,21 @@ export const TRACKS = {
     S(s, N(BULLE[k]), d * .9, at, .05);
     if (k % 4 === 0) B(s, N(k ? 'G2' : 'C3'), d * 3, at, .14);
     HAT(s, at, .015);
+  } }
+,
+  darkside: { bpm: 76, play: (s, i, at, d) => {
+    const bar = Math.floor(i / 8) % DARK.length, k = i % 8, [bass, ch] = DARK[bar];
+    if (k === 0 || k === 3 || k === 6) s.tone(N(bass) * 2, d * 2, { type: 'sawtooth', vol: .07, lp: 400, at, bus: s.musicIn });
+    if (k === 0) { KICK(s, at, .3); ch.forEach(n => s.tone(N(n), d * 8, { type: 'sawtooth', vol: .01, lp: 900, attack: .4, at, bus: s.musicIn })); }
+    if (k === 4) s.noise(.3, { ftype: 'lowpass', f: 300, vol: .2, brown: true, at, bus: s.musicIn });
+    if (k === 2 && bar % 2) S(s, N('Gs5'), d * 3, at, .03);   // cloche lointaine
+    if (k % 2) HAT(s, at, .015);
+  } },
+  sax: { bpm: 84, play: (s, i, at, d) => {
+    const [n, len] = SAX_STEPS[i % SAX_STEPS.length], k = i % 8;
+    if (n) saxNote(s, N(n), d * len * .95, at, .03);
+    if (k === 0 || k === 4) B(s, N(k ? 'E2' : 'A2'), d * 3, at, .14);
+    if (k === 2 || k === 6) s.noise(.06, { f: 2500, q: .7, vol: .025, at, bus: s.musicIn });   // balais
+    if (k % 4 === 0) [N('A3'), N('C4'), N('E4')].forEach(f => S(s, f, d * 3.5, at, .012));
   } }
 };

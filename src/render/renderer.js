@@ -9,7 +9,7 @@ import { input } from '../input.js';
 import { DOORS } from '../game/wagon.js';
 import { drawTiny } from './font.js';
 import { drawHUD } from './hud.js';
-import { B, body, drawEnt, drawMask, faience, kid, seated, SP } from './sprites.js';
+import { B, body, drawEnt, drawMask, faience, kid, outlined, playerKey, playerMask, seated, SP } from './sprites.js';
 import { box, crisp, plaque, txt } from './text.js';
 
 // ============================================================
@@ -100,10 +100,11 @@ export function drawSolids() {
   }
 }
 export function drawCones() {
+  if (game.run && game.run.darkOn) return;
   for (const e of game.phase.ents) if (e.type === 'controleur') {
     const x = B(e.x), y = B(e.y);
     ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 52, e.ang - .46, e.ang + .46); ctx.closePath();
-    ctx.fillStyle = e.spent ? game.PAT.grey : game.PAT.red; ctx.fill();
+    ctx.fillStyle = e.spent || (game.run && game.run.ticket) ? game.PAT.grey : game.PAT.red; ctx.fill();
   }
 }
 
@@ -184,22 +185,50 @@ function bubble(x, y, t, left) {
   }
   ctx.fillStyle = '#F8F8F8'; ctx.fillRect(Math.round(x - r * .5), Math.round(cy - r * .6), 3, 1); ctx.fillRect(Math.round(x - r * .6), Math.round(cy - r * .45), 1, 2);
 }
+// Le joueur : contour coloré, flèche au-dessus de la tête et anneau au sol pour ne jamais le perdre de vue
 export function drawPlayer() {
-  const P = game.phase, pl = P.pl, t = P.t;
+  const P = game.phase, pl = P.pl, t = P.t, dark = game.run && game.run.darkOn;
   if (pl.aura > 0) bubble(B(pl.x), B(pl.y - (pl.jumpH || 0)), t, pl.aura);
+  const x = B(pl.x), y = B(pl.y - (pl.jumpH || 0)), mark = dark ? '#F83878' : '#F8D878';
+  // anneau au sol
+  if (!pl.seat) { ctx.fillStyle = mark; const g = Math.floor(t * 4) % 2; for (let i = -5; i <= 5; i += 2) { ctx.fillRect(x + i + g, B(pl.y) + 6, 1, 1); } ctx.fillRect(x - 6, B(pl.y) + 5, 1, 1); ctx.fillRect(x + 6, B(pl.y) + 5, 1, 1); }
   if (pl.inv > 0 && Math.floor(pl.inv * 20) % 2) return;
-  const x = B(pl.x), y = B(pl.y - (pl.jumpH || 0));
   if (pl.jumpH) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x - 4, B(pl.y) + 6, 8, 2); } // ombre au sol pendant le saut
   const moving = !pl.seat && (input.tgt || Object.values(input.keys).some(Boolean));
-  const f = moving ? Math.floor(t * 8) % 2 : 0;
+  const f = moving ? Math.floor(t * 10) % 4 : 0;
   if (pl.boost > 0) { ctx.fillStyle = '#58D854'; for (let i = 0; i < 3; i++) ctx.fillRect(x - 4 + i * 4, y + 7 + ((Math.floor(t * 12) + i) % 3), 1, 3); }
-  const key = pl.pardon > 0 ? 'pstar' + Math.floor(t * 12) % 4 : 'player';
+  if (pl.frenzy > 0) { ctx.fillStyle = '#F83878'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 6 + i * 4, y + 6 + ((Math.floor(t * 14) + i) % 4), 1, 4); }
+  const key = dark ? 'rage' : pl.pardon > 0 ? 'pstar' + Math.floor(t * 12) % 4 : playerKey(t);
   const small = pl.boost > 0 && !(pl.boost < 2 && Math.floor(t * 10) % 2);
-  if (pl.seat) { if (small) ctx.drawImage(kid('player', 0, true), x - 4, y - 7); else ctx.drawImage(seated(key), x - 6, y - 12 + (pl.seat.strap ? -2 : 0)); }
-  else if (small && pl.pardon <= 0) ctx.drawImage(kid('player', f), x - 4, y - 7);
-  else ctx.drawImage(body(key, undefined, f), x - 6, y - 12);
-  if (pl.pardon > 0) { ctx.drawImage(SP.handsMini, x - 3, y - 22 + Math.round(Math.sin(t * 5))); }
-  if (P.t < 2.5 && game.state === 'play') { txt('1P', x, y - 26, '#F8F8F8', 'center'); ctx.fillStyle = '#F8F8F8'; ctx.fillRect(x - 1, y - 16, 3, 1); ctx.fillRect(x, y - 15, 1, 1); }
+  let top;
+  if (pl.seat) {
+    if (small) { ctx.drawImage(outlined(kid('player', 0, true), mark), x - 5, y - 8); top = y - 8; }
+    else { const sy = y - 12 + (pl.seat.strap ? -2 : 0); ctx.drawImage(outlined(seated(key), mark), x - 7, sy - 1); drawMask(ctx, x, sy + 12, playerMask()); top = sy; }
+  } else if (small && pl.pardon <= 0) { ctx.drawImage(outlined(kid('player', f & 1), mark), x - 5, y - 8); top = y - 8; }
+  else { ctx.drawImage(outlined(body(key, undefined, f), mark), x - 7, y - 13); drawMask(ctx, x, y, playerMask()); top = y - 12; }
+  // DarkSide : sourcils froncés et vapeur qui sort des oreilles
+  if (dark && !small) {
+    ctx.fillStyle = '#000'; ctx.fillRect(x - 3, top + 3, 2, 1); ctx.fillRect(x + 2, top + 3, 2, 1);
+    if (Math.floor(t * 6) % 2) { ctx.fillStyle = '#F8F8F8'; ctx.fillRect(x - 9, top + 2, 2, 1); ctx.fillRect(x + 8, top + 2, 2, 1); ctx.fillRect(x - 10, top, 1, 1); ctx.fillRect(x + 10, top, 1, 1); }
+  }
+  // arme tenue en main
+  if (pl.weapon) { const img = pl.weapon.type === 'baguette' ? SP.baguette : SP.parapluie; ctx.drawImage(img, x + 5, y - 9 + (Math.floor(t * 6) % 2)); }
+  if (pl.pardon > 0) ctx.drawImage(SP.handsMini, x - 3, top - 10 + Math.round(Math.sin(t * 5)));
+  // flèche au-dessus de la tête (toujours)
+  else { const ay = top - 6 + (Math.floor(t * 3) % 2); ctx.fillStyle = '#000'; ctx.fillRect(x - 3, ay - 1, 7, 1); ctx.fillStyle = mark; ctx.fillRect(x - 2, ay, 5, 1); ctx.fillRect(x - 1, ay + 1, 3, 1); ctx.fillRect(x, ay + 2, 1, 1); }
+  if (P.t < 2.5 && game.state === 'play') txt('1P', x, top - 18, '#F8F8F8', 'center');
+}
+
+// DarkSide : ambiance apocalyptique (teinte rouge sombre, vignette, cendres, éclairs)
+function darkOverlay(t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#9A4A6A'; ctx.fillRect(0, TOP, 180, 320 - TOP);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = game.PAT.black; ctx.fillRect(0, TOP, 10, 320); ctx.fillRect(170, TOP, 10, 320); ctx.fillRect(0, TOP, 180, 6); ctx.fillRect(0, 300, 180, 10);
+  ctx.fillStyle = '#B8A0A8';
+  for (let i = 0; i < 40; i++) { const px = Math.floor(hash(i, 5) * 180 + Math.sin(t + i) * 6) % 180, py = Math.floor((hash(i, 9) * 320 + t * (14 + i % 5 * 4)) % (320 - TOP)) + TOP; ctx.fillRect(px, py, 1, 1); }
+  if (Math.floor(t * 3) % 23 === 0) { ctx.fillStyle = 'rgba(248,56,120,.18)'; ctx.fillRect(0, TOP, 180, 320); }
+  ctx.restore();
 }
 
 /* ---------- Petits textes qui s'envolent, nuages « POF » ---------- */
@@ -214,7 +243,7 @@ function drawPuffs() {
     const x = B(f.x), y = B(f.y), k = f.t / .5;
     if (f.star) { for (let i = 0; i < 8; i++) { const a = i * .785, r = 4 + k * 14; ctx.fillStyle = i % 2 ? '#F8D878' : '#F878F8'; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } continue; }
     ctx.drawImage(SP.puff[k < .5 ? 0 : 1], x - 3, y - 3);
-    if (k < .6) drawTiny(ctx, 'POF', x, y - 10, '#F8F8F8', 'center');
+    if (k < .6) drawTiny(ctx, f.smash ? 'BAM !' : 'POF', x, y - 10, f.smash ? '#58D854' : '#F8F8F8', 'center');
   }
 }
 // Sans Navigo : « TAPOTEZ VITE ! » + jauge d'appuis + temps restant
@@ -270,6 +299,7 @@ export function render() {
     drawEnt(ctx, e, e.t);
   }
   if (P.kind === 2) wagonSign();
+  if (game.run && game.run.darkOn && P.kind) darkOverlay(P.t);
   if (P.pl) drawPlayer();
   drawPuffs();
   drawQTE();

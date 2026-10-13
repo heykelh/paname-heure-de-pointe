@@ -6,7 +6,7 @@
 import { ST } from '../data/network.js';
 import { eventName, getLang, modeName, tr, trPair } from '../i18n/i18n.js';
 import { drawTiny, tinyWrap } from '../render/font.js';
-import { body, ENAMEL, faience, SP } from '../render/sprites.js';
+import { body, ENAMEL, faience, playerKey, SP } from '../render/sprites.js';
 import { crisp } from '../render/text.js';
 import THEME from '../theme/index.js';
 
@@ -23,14 +23,15 @@ function wrapChars(s, n) { const out = []; let cur = ''; for (const w of s.split
 export function drawShareCard(run) {
   const c = document.createElement('canvas'); c.width = 180; c.height = 320;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  g.fillStyle = '#0E1530'; g.fillRect(0, 0, 180, 320);
+  const dark = !!run.darkOn;
+  g.fillStyle = dark ? '#14040C' : '#0E1530'; g.fillRect(0, 0, 180, 320);
   // bandeau carrelé + frise
   faience(g, 0, 0, 180, 46); g.fillStyle = THEME.colors.frieze; g.fillRect(0, 46, 180, 3); g.fillStyle = '#000'; g.fillRect(0, 49, 180, 1);
   g.fillStyle = '#000'; g.fillRect(31, 7, 118, 33); g.fillStyle = '#F8F8F8'; g.fillRect(32, 8, 116, 31); g.fillStyle = ENAMEL; g.fillRect(33, 9, 114, 29);
   big(g, THEME.logo, 90, 12, '#F8F8F8', 2);
   drawTiny(g, tr('title.sub'), 90, 31, '#F8D878', 'center');
   // accroche + trajet
-  drawTiny(g, tr('share.img.kicker'), 90, 56, '#58D854', 'center');
+  drawTiny(g, dark ? tr('win.darkKicker') : tr('share.img.kicker'), 90, 56, dark ? '#F878B8' : '#58D854', 'center');
   const route = wrapChars(ST[run.from].n + ' > ' + ST[run.to].n, 20).slice(0, 2);
   route.forEach((l, i) => big(g, l, 90, 66 + i * 11, '#F8F8F8', 1));
   // note + personnage
@@ -38,8 +39,8 @@ export function drawShareCard(run) {
   g.fillStyle = '#F8F8F8'; g.fillRect(14, y0, 44, 44); g.fillStyle = '#000'; g.fillRect(15, y0 + 1, 42, 42);
   big(g, run.grade, 36, y0 + 8, gc, 4);
   drawTiny(g, tr('grade'), 36, y0 + 46, '#BCBCBC', 'center');
-  g.fillStyle = '#1D2A5C'; g.fillRect(70, y0, 96, 44);
-  const pl = body('player', undefined, 0); g.drawImage(pl, 76, y0 + 4, 24, 36);
+  g.fillStyle = dark ? '#5A0A2A' : '#1D2A5C'; g.fillRect(70, y0, 96, 44);
+  const pl = body(dark ? 'rage' : playerKey(.3), undefined, 0); g.drawImage(pl, 76, y0 + 4, 24, 36);
   drawTiny(g, tr('win.score'), 108, y0 + 8, '#BCBCBC');
   big(g, String(run.score), 108, y0 + 18, '#F8D878', 1, 'left');
   if (run.record) drawTiny(g, tr('win.record'), 108, y0 + 33, '#F878F8');
@@ -51,11 +52,12 @@ export function drawShareCard(run) {
   // chiffres de la course
   const yS = 214;
   g.fillStyle = '#000'; g.fillRect(10, yS, 160, 40); g.fillStyle = '#1D2A5C'; g.fillRect(11, yS + 1, 158, 38);
-  const cells = [[tr('win.ser'), Math.round(run.ser) + '%'], [tr('win.coins'), run.coins], [tr('win.hero'), run.hero], [tr('win.hits'), run.st.hits]];
+  const cells = dark ? [[tr('dk.victims'), run.dark.victims], [tr('dk.stolen'), run.dark.stolen], [tr('dk.pigeons'), run.dark.pigeons], [tr('dk.rats'), run.dark.rats]]
+                     : [[tr('win.ser'), Math.round(run.ser) + '%'], [tr('win.coins'), run.coins], [tr('win.hero'), run.hero], [tr('win.hits'), run.st.hits]];
   cells.forEach(([k, v], i) => { const x = 30 + i * 40; drawTiny(g, String(v), x, yS + 9, '#F8F8F8', 'center'); drawTiny(g, k.split(' ')[0], x, yS + 23, '#8C9AC8', 'center'); });
   g.drawImage(SP.coin[0], 67, yS + 30); g.drawImage(SP.hstar, 107, yS + 29);
   // mode + événement + mentions
-  drawTiny(g, (modeName(run.mode) + ' · ' + eventName(run.event)).toUpperCase(), 90, 262, '#F8A050', 'center');
+  drawTiny(g, ((dark ? 'DARKSIDE · ' : '') + modeName(run.mode) + ' · ' + eventName(run.event)).toUpperCase(), 90, 262, dark ? '#F83878' : '#F8A050', 'center');
   run.titles.badges.forEach((b, i) => drawTiny(g, '* ' + trPair('ttl.' + b.id)[0], 90, 274 + i * 8, '#BCBCBC', 'center'));
   // signature
   g.fillStyle = THEME.colors.frieze; g.fillRect(0, 300, 180, 2);

@@ -1,4 +1,4 @@
-# Paname Heure de Pointe — v1.0
+# Paname Heure de Pointe — v1.1
 
 > Survivre à l'heure de pointe du RER parisien, en pixel art rétro façon NES.
 > Jeu web + appli Android/iOS, en français et en anglais.
@@ -56,6 +56,15 @@ Le document de game design est dans **[docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 7. **Correspondance** (si besoin) : phases 1 et 2 recommencent sur la ligne suivante.
 8. **Phase 3 — atteindre la sortie** : couloir, escalator, portillons de sortie (contrôleurs en mode Sans Navigo).
 9. **Fin de course** : note (S à D), score, record, titre drôle, mentions, et carte à partager.
+10. **Sérénité à zéro ?** Le game over propose de **péter un câble** : c'est le mode **DarkSide** (voir ci-dessous).
+
+### Le mode DarkSide
+Proposé une fois par course quand la sérénité tombe à zéro. Tout devient sombre et apocalyptique (teinte rouge, cendres, éclairs, musique dédiée), le personnage a les yeux rouges et fume des oreilles.
+- La jauge devient la **MALVEILLANCE** (le « S » devient « M ») : bousculer quelqu'un (+7), lui faire les poches (+5), effrayer un pigeon (+6), écraser un rat (+12), dépouiller le mendiant (+18), pousser une mamie (+20), renverser un contrôleur (+10). Elle redescend toute seule (−2,2/s).
+- Jauge pleine : **rage**, on fonce plus vite. Jauge à zéro : **retour au calme**, la course reprend normalement avec 30 % de sérénité.
+- Les **policiers** n'existent que dans ce mode : ils vous poursuivent (moins vite que vous). S'ils vous touchent : **arrêté**, fin de course. Au bout de 14 s, ils abandonnent (« policier semé »).
+- Fin de course sombre : statistiques DarkSide, 12 titres sombres (« Bowling humain », « Terreur des mamies », « Dératiseur fou », « Ennemi public n°1 »…), record séparé et carte de partage sombre.
+- Tout reste cartoon : les gens s'envolent en tournoyant et font « POF ». Réglages : `CFG.dark` dans `config.js`.
 
 ## 3. Les 4 modes de jeu
 
@@ -95,6 +104,10 @@ Tous dessinés en code (pixel art original 12×18, avec ombrages), dans `src/ren
 - **Shlagg à la Rolex** (≈ 9 % des Shlaggs) : lunettes noires, chaîne en or, Rolex qui brille. Le toucher rapporte **+8 pièces et +1 héroïsme**.
 - **Shlagg Shiny** (≈ 4 % des Shlaggs) : il change de couleur et scintille… **et il vous fuit**. L'attraper rapporte **+15 pièces et +3 héroïsme**, et le titre légendaire « Chasseur de Shlagg Shiny ».
 
+**Spécial stations et personnages rares** : le Vieux jeune (5, crie « SIX SEVEN ! » avec la voix du téléphone), le Rat (3, rare, traverse en courant), le Vendeur de maïs (Gare du Nord : lance des épis de maïs à esquiver).
+
+**Spécial DarkSide** : le Policier (vous arrête s'il vous touche).
+
 **Spécial Grève et Pandémie** : Manifestant (9, en cortège), Trottinette (13, en diagonale), Tousseur (4 + nuage de toux), Zombie (16, lent mais il vous suit).
 
 **À aider** : Mendiant (donnez une pièce : +1 héroïsme), Dame à la canne (cédez-lui votre place dans le wagon : +1 héroïsme).
@@ -102,6 +115,9 @@ Tous dessinés en code (pixel art original 12×18, avec ombrages), dans `src/ren
 **Les habitués** : Voyageur debout (le mur humain du wagon, 2 par bousculade), Pigeon (inoffensif, il s'envole).
 
 > Règle de conception : **aucun personnage négatif n'a la peau foncée** (teintes claires uniquement pour les gêneurs). Toutes les teintes sont utilisées pour les personnages bienveillants et les voyageurs assis. Voir `NEG_SKINS`, `LIGHT_DEB` et `KIND` dans `sprites.js`.
+
+### Les spécialités des stations
+Le couloir d'une station (départ, correspondance, sortie) a sa propre foule, annoncée par une notification : **Châtelet** (plus de contrôleurs, Shlaggs relous qui vous suivent), **Gare du Nord** (vendeurs de maïs), **Gare de Lyon** et **CDG** (valises), **La Défense** (traders qui courent), **Stade de France** (supporters en bande), **Saint-Michel** (théologistes, musiciens), **Marne-la-Vallée** (enfants, poussettes), **Nation** (cortèges), **Champ de Mars** (touristes). Réglages : `stations` dans `src/theme/paname.js`.
 
 ## 6. Les objets
 
@@ -113,15 +129,24 @@ Tous dessinés en code (pixel art original 12×18, avec ombrages), dans `src/ren
 | **Aura de sécurité** (bulle) | 7 s dans une bulle : **tout gêneur qui la touche rebondit, s'envole en tournoyant avec un cri drôle et disparaît dans un « POF »**. Dans le wagon, elle écarte la foule. +50 points par éjection | Tous modes (2× plus en Grève) |
 | Gel hydroalcoolique | +15 sérénité | Pandémie |
 | Rouleau de PQ | +5 pièces | Pandémie |
+| **Ticket valide** | Immunisé contre les contrôleurs pour toute la course (et le jeu vous le reproche à la fin) | Sans Navigo, rare |
+| **Parapluie de la justice** | Débloqué à 15 pièces ramassées : il apparaît sur le côté. Touchez ensuite un voleur : « Menace éliminée ! », +2 héroïsme | Tous modes |
+| **Baguette tradition** | Débloquée à 35 pièces ramassées, même effet | Tous modes |
+
+**Attention avec la bulle** : éjecter des gens fait perdre 1 héroïsme toutes les 3 éjections (le but reste de ne toucher personne).
+**Pardon** : chaque bousculade est notifiée avec un mot drôle (« Dégage ! », « Oupla ! », « Barre-toi ! »…) et la personne est écartée.
 
 **Série zen** : toutes les 15 secondes sans bousculade, des pièces en bonus (+2, +4, +6…).
+
+### Le personnage (skins)
+Menu **Personnage** sur l'écran titre : 10 skins (Classique, Parisienne, Costard, Sportif ; à débloquer : Héros, Gréviste, Infirmier, Doré, Shiny, Punk) et 4 teintes de peau. Le joueur a toujours un **contour jaune**, une **flèche** au-dessus de la tête et un anneau au sol : impossible de le perdre dans la foule. Skins : `src/data/skins.js`.
 
 ## 7. L'écran de jeu (HUD)
 
 La barre du haut (36 pixels) :
 
-- **À gauche** : un **visage d'humeur** (souriant → inquiet → furieux), la **jauge de sérénité** lisse (verte, jaune puis rouge clignotante, avec une traînée blanche après chaque choc), le pourcentage, les pièces, l'héroïsme, le chrono du wagon, la ligne, et les **effets actifs** avec leur temps restant (mains, bulle, feuille). Sans effet actif : le mode et l'événement du jour.
-- **À droite : la carte de notification**. Quand on bouscule quelqu'un, son **avatar**, son **nom** et sa **réplique** s'affichent ici, en même temps que son cri. Le terrain reste dégagé : seuls de petits chiffres s'envolent (« -6 », « +15 », « POF ! »). Quand il ne se passe rien, la carte affiche l'**objectif** (« PROCHAIN ARRÊT : GARE DE LYON »…).
+- **À gauche** : un grand **S** (sérénité ; « M » de malveillance en DarkSide), la **jauge** lisse (verte, jaune puis rouge clignotante, avec une traînée blanche après chaque choc), le pourcentage, les pièces, l'héroïsme, le chrono du wagon, la ligne, et les **effets actifs** avec leur temps restant (mains, bulle, feuille). Sans effet actif : le mode et l'événement du jour.
+- **À droite : la carte de notification**. Quand on bouscule quelqu'un, son **portrait de la tête aux épaules**, son **nom** et sa **réplique** (police pixel 5×7) s'affichent ici, en même temps que son cri. Le terrain reste dégagé : seuls de petits chiffres s'envolent (« -6 », « +15 », « POF ! »). Quand il ne se passe rien, la carte affiche l'**objectif** (« PROCHAIN ARRÊT : GARE DE LYON »…).
 - **En bas** : le bandeau d'annonces défilant (annonces RATP absurdes, spéciales Grève, Pandémie et événement du jour).
 - Le bouton pause est en bas à gauche, sur le mur.
 
@@ -144,6 +169,8 @@ Tout est **synthétisé en direct** (WebAudio, style chiptune), et chaque son pe
 - **Chaque personnage a son cri** : tchip, rot du Shlagg, accordéon faux, « hihihi » de l'enfant, sifflet du manifestant, « dring » + crash de la trottinette, « keuf keuf », grognement de zombie…
 - **Bulle** : « boïng » sur la bulle, sifflet à coulisse quand le gêneur s'envole, puis « pof ». **Shiny** : jingle scintillant. **Rolex** : tic-tac et caisse enregistreuse. **PQ** : fanfare ridicule.
 - **Tension** : battements de cœur quand la sérénité est basse, grésillement de radio près d'un contrôleur.
+- **Saxophone** : sous 20 % de sérénité, un saxophone (composition originale) arrive et joue de plus en plus fort.
+- **Voix** : la mamie remercie avec une voix de grand-mère, le Vieux jeune crie « SIX SEVEN ! » (synthèse vocale du téléphone ou du navigateur ; sinon un petit jingle).
 
 ## 10. Installer, lancer, publier
 
@@ -193,7 +220,7 @@ src/
   audio/audio.js         ← moteur sonore : bruitages, cris des personnages, ambiance, fichiers perso
   audio/tracks.js        ← musiques chiptune originales
   render/sprites.js      ← pixel art : têtes, corps, palettes (PAL), objets, accessoires
-  render/font.js         ← mini-police pixel 3×5 du HUD et des notifications
+  render/font.js         ← polices pixel 3×5 (petits chiffres) et 5×7 (notifications)
   render/text.js         ← texte Press Start net, plaques émaillées
   render/hud.js          ← la barre du haut (humeur, jauge, carte de notification)
   render/renderer.js     ← décor, wagon, joueur, bulle, petits textes
@@ -203,7 +230,9 @@ src/
   game/wagon.js          ← phase 2 : sièges, stations, montées/descentes, freinages, dame
   game/gates.js          ← tourniquets et saut (Sans Navigo)
   game/notify.js         ← notifications du HUD et petits chiffres
-  game/stats.js          ← statistiques, score, note, titres, records
+  game/stats.js          ← statistiques, score, note, titres, records, skins débloqués
+  game/dark.js           ← le mode DarkSide (malveillance, police, retour au calme)
+  data/skins.js          ← les skins du joueur et leurs conditions de déblocage
   ui/screens.js          ← écrans HTML : menus, plan, modes, itinéraire, fin de course
   ui/share.js            ← l'image de partage
   platform/native.js     ← vibrations, partage, bouton retour Android (Capacitor)
@@ -236,6 +265,8 @@ CLAUDE.md                ← contexte du projet pour Claude
 - Musiques (en boucle) : `music-menu`, `music-corridor`, `music-wagon`, `music-exit`, `music-star`, et nouvelles : `music-aura`, `music-greve`, `music-pandemie`.
 - Moments : `quai`, `sortie`, `coo` et `flap` (pigeon), `star` (Pardon), `coin`, `win`, `over`, `fine`, `seat`, `brake`, `doorsOpen`, `doorsClose`, `navigo`, `jump`, `crowdOh`…
 - Nouveaux en v1.0 : `auraOn`, `auraPop`, `yeet` (gêneur éjecté), `shiny`, `rolex`, `gel`, `pq`, `cough`, `cortege`, `bell`, `notify`, `streak`, `stolen` (place volée), `grade`, `record`.
+- Nouveaux en v1.1 : `darkOn`, `siren`, `arrest`, `smack`, `squeak` (rat), `throw` (maïs), `weapon`, `smash`, `ticket`, `pardonPush`, `unlock`, `rage`, `sixseven` et `mamie` (les voix), `hit-sixseven`, `hit-rat`, `hit-mais`, `hit-epi`, `music-darkside`, `music-sax`.
+- Le game over accepte `over.mp3` **ou** `game-over.mp3`.
 
 ## 13. Mode test (debug)
 

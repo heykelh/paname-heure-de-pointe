@@ -1,4 +1,4 @@
-# Game design — Paname Heure de Pointe (v1.0)
+# Game design — Paname Heure de Pointe (v1.1)
 
 Document de référence du concept, pour faire évoluer le jeu ou le décliner (spin-offs). Les valeurs chiffrées sont celles de `src/config.js`, `src/data/*.js` au moment de la v1.0.
 
@@ -62,7 +62,19 @@ Titres : le plus prioritaire dont la condition est remplie (voir `data/titles.js
 ## 11. Feedback (ce qui rend le jeu vivant)
 Chaque événement a : un **son** signature, une **vibration** (mobile), une **notification** avec avatar, et souvent un **petit chiffre** qui s'envole. Les annonces défilantes rappellent le mode et l'événement du jour. La musique change selon la phase, le mode et l'objet actif ; elle s'étouffe quand la sérénité est basse.
 
-## 12. Pistes pour la suite
+## 12. Mode DarkSide (v1.1)
+Second souffle proposé quand la sérénité tombe à zéro (une fois par course). Inversion des rôles : on remplit une jauge de **malveillance** (départ 60, −2,2/s) en bousculant (+7), volant (+5), effrayant pigeons (+6) et rats (+12), dépouillant le mendiant (+18), poussant une mamie (+20), renversant un contrôleur (+10). Jauge à 100 : rage 4 s (vitesse ×1,3). À 0 : retour au calme (sérénité 30 %). Police toutes les 6–10 s (vitesse 64 contre 200 pour le joueur), abandonne au bout de 14 s ; contact = arrestation. Score DarkSide = victimes×40 + pièces volées×30 + pigeons×25 + rats×70 + mendiants×60 + mamies×60 + contrôleurs×50 + malveillance max×6 + policiers semés×80 + pièces×10 (−500 si arrêté).
+Règle de ton : tout reste cartoon (les gens s'envolent et font « POF »), l'écran de fin rappelle que c'est un jeu.
+
+## 13. Stations, armes, ticket, skins (v1.1)
+- **Stations** : chaque couloir prend la spécialité de sa station (`theme.stations`) : multiplicateurs de foule, Shlaggs relous (suivent le joueur), vendeurs de maïs (projectiles), cortèges.
+- **Armes** : à 15 puis 35 pièces ramassées, une arme apparaît (2 utilisations, 25 s) ; elle neutralise les voleurs (+2 héroïsme). Un voleur est envoyé pour la tester.
+- **Ticket valide** : Sans Navigo, 18 % de chance par objet, une fois par course ; immunité totale aux contrôleurs, mais le titre de fin vous le reproche.
+- **Aura** : −1 héroïsme toutes les 3 éjections.
+- **Skins** : 10 tenues (4 libres, 6 à débloquer par un exploit), 4 teintes de peau ; contour, flèche et anneau rendent le joueur toujours repérable.
+- **Saxophone** : sous 20 % de sérénité, musique qui monte en volume (la tension devient comique).
+
+## 14. Pistes pour la suite
 - Défis quotidiens (même trajet + même événement pour tout le monde, classement).
 - Succès à débloquer et collection (bestiaire à compléter, raretés vues).
 - Personnalisation du personnage (tenues gagnées avec les pièces).

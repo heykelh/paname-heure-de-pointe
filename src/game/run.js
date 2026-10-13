@@ -16,10 +16,10 @@ import { fmt, tr, trPair } from '../i18n/i18n.js';
 import { input } from '../input.js';
 import { haptic } from '../platform/native.js';
 import { show, showWin } from '../ui/screens.js';
-import { addEnt, buildWave } from './entities.js';
+import { addEnt, buildWave, phaseWave } from './entities.js';
 import { buildGates } from './gates.js';
 import { clearNotes, notify } from './notify.js';
-import { bestOf, computeScore, gradeOf, newStats, saveBest, titlesFor } from './stats.js';
+import { bestOf, checkUnlocks, computeDarkScore, computeScore, darkTitlesFor, gradeOf, newStats, saveBest, titlesFor } from './stats.js';
 import { buildWagon } from './wagon.js';
 import THEME from '../theme/index.js';
 
@@ -34,7 +34,8 @@ export function newRun() {
   const event = game.nextEvent || rollEvent(game.run && game.run.event);
   game.nextEvent = null;
   game.run = { from: s.from, to: s.to, mode, event, wave: buildWave(mode, event), legs: computeLegs(s.from, s.to), leg: 0, phase: 1,
-               ser: 100, coins: 0, hero: 0, time: 0, fines: 0, streak: 0, streakLv: 0, st: newStats() };
+               ser: 100, coins: 0, hero: 0, time: 0, fines: 0, streak: 0, streakLv: 0, st: newStats(),
+               darkOn: false, darkUsed: false, dark: null, mal: 0, ticket: false };
   clearNotes();
   // Synopsis : une petite histoire (trop sérieuse) avant la phase 1, + l'événement du jour
   const h = 7 + Math.floor(Math.random() * 2), m = String(Math.floor(Math.random() * 60)).padStart(2, '0');
@@ -44,7 +45,7 @@ export function newRun() {
   Snd.play('chime');
   banner(tr('story.title'), text, () => startPhase(1));
 }
-export function mkPlayer(x, y) { return { x, y, vx: 0, vy: 0, r: CFG.player.radius, inv: 0, boost: 0, pardon: 0, aura: 0, seat: null, face: 1 }; }
+export function mkPlayer(x, y) { return { x, y, vx: 0, vy: 0, r: CFG.player.radius, inv: 0, boost: 0, pardon: 0, aura: 0, frenzy: 0, weapon: null, seat: null, face: 1 }; }
 
 export function startPhase(n) {
   const run = game.run, M = MODES[run.mode];
@@ -54,6 +55,9 @@ export function startPhase(n) {
     ents: [], solids: [], decos: [], pops: [], puffs: [], spawnT: 1.2, coinT: 1, itemT: 6, pigT: 3, cortT: 4, pqT: 3,
     finish: null, scroll: 0, shake: 0, beggar: false, esc: false, pl: mkPlayer(180, n === 2 ? 600 : 590), noted: {} };
   const P = game.phase;
+  // La station du couloir (départ, correspondance ou sortie) change la foule : voir theme/paname.js → stations
+  P.station = n === 1 ? leg.from : n === 3 ? run.to : null;
+  P.wave = phaseWave();
   if (n === 1 && !corr) { // on entre dans la gare : les tourniquets
     buildGates(520, M.jump);
     P.decos.push({ kind: 'acces', y: 560 });
@@ -73,7 +77,8 @@ export function startPhase(n) {
   } else {
     title = tr('ph3.title'); text = tr('ph3.text', { s: ST[run.to].n }) + (M.inspectors ? tr('ph3.sans') : '');
   }
-  Snd.music(n === 1 ? M.music || 'corridor' : n === 2 ? 'wagon' : 'exit');
+  if (run.darkOn) text = tr('dark.text');
+  Snd.music(run.darkOn ? 'darkside' : n === 1 ? M.music || 'corridor' : n === 2 ? 'wagon' : 'exit');
   Snd.ambience(n === 2 ? 'wagon' : 'corridor');
   Snd.play('phase');
   banner(title, text);
@@ -94,6 +99,12 @@ export function startPlaying() {
     const [t, sub] = trPair('event.' + run.event);
     notify(t, sub, { icon: 'ticket', col: 'gold' });
   }
+  // Spécialité de la station (Châtelet, Gare du Nord…)
+  if (P.station && !P.stationShown && THEME.stations && THEME.stations[P.station]) {
+    P.stationShown = true;
+    const [t, sub] = trPair('station.' + P.station);
+    notify(t, sub, { icon: 'station', col: 'gold' });
+  }
 }
 export function phaseDone() {
   game.state = 'trans'; input.tgt = null; input.drag = false;
@@ -113,16 +124,35 @@ export function gameOver(why) {
   if (why === 'fine') { $('#ovT').textContent = tr('over.fine'); $('#ovP').textContent = tr('over.fineP', { fine: CFG.fine }); }
   else { $('#ovT').textContent = tr('over.ser'); $('#ovP').textContent = tr('over.serP', { a: ST[run.from].n, b: ST[run.to].n }); }
   $('#ovS').textContent = tr('over.stats', { h: run.st.hits, c: run.coins, r: run.hero });
+  // Sérénité à zéro : on propose de péter un câble (mode DarkSide), une fois par course
+  const offer = why !== 'fine' && !run.darkUsed;
+  $('#darkBox').hidden = !offer;
   show('over');
 }
 export function win() {
   const run = game.run, M = MODES[run.mode];
+  if (run.darkOn) return darkEnd('exit');
   game.state = 'win'; Snd.play('win'); Snd.ambience('none'); haptic('success');
   run.heroBonus = M.heroBonus; run.hero += M.heroBonus;
   run.score = computeScore(run); run.grade = gradeOf(run.score);
   run.prevBest = bestOf(run.mode); run.record = saveBest(run.mode, run.score);
   run.titles = titlesFor(run);
+  run.unlocked = checkUnlocks(run);
   setTimeout(() => { if (game.state === 'win') Snd.play(run.record ? 'record' : 'grade'); }, 1300);
+  if (run.unlocked.length) setTimeout(() => { if (game.state === 'win') Snd.play('unlock'); }, 2600);
+  showWin(run);
+}
+// Fin d'une course DarkSide : sortie atteinte (exit) ou arrestation (arrest)
+export function darkEnd(reason) {
+  const run = game.run;
+  game.state = 'win'; Snd.music('none'); Snd.ambience('none'); haptic(reason === 'arrest' ? 'error' : 'success');
+  if (reason === 'arrest') Snd.play('over'); else Snd.play('win');
+  run.darkWin = reason === 'exit';
+  run.score = computeDarkScore(run); run.grade = gradeOf(run.score);
+  run.prevBest = bestOf('darkside'); run.record = saveBest('darkside', run.score);
+  run.titles = darkTitlesFor(run);
+  run.unlocked = checkUnlocks(run);
+  if (run.unlocked.length) setTimeout(() => { if (game.state === 'win') Snd.play('unlock'); }, 2200);
   showWin(run);
 }
 export function pause() {
@@ -136,7 +166,7 @@ export function toTitle() { game.run = null; game.state = 'menu'; clearNotes(); 
 /* ---------- Écran titre : la foule qui déambule en fond ---------- */
 export function makeAmbient() {
   game.phase = { kind: 0, t: 0, S: 40, ents: [], solids: [], decos: [], pops: [], puffs: [], scroll: 0, pl: null };
-  for (let i = 0; i < 16; i++) addEnt(pick(WAVE.filter(w => w[0] !== 'runner')), rnd(30, 330), rnd(260, 640));
+  for (let i = 0; i < 16; i++) addEnt(pick(WAVE.filter(w => w[0] !== 'runner' && w[0] !== 'rat')), rnd(30, 330), rnd(260, 640));
 }
 export function updateAmbient(dt) {
   const P = game.phase;

@@ -2,7 +2,7 @@
 
 ## Le projet
 Jeu mobile rétro (pixel art NES) : survivre à l'heure de pointe du RER parisien. Vite + Capacitor (web/PWA, Android, iOS), bilingue FR/EN, en ligne sur https://paname-heure-de-pointe.vercel.app/.
-Auteur : Rigobert (GitHub `heykelh`), sous Windows / PowerShell, édite dans VS Code. Version actuelle : **1.0.0**.
+Auteur : Rigobert (GitHub `heykelh`), sous Windows / PowerShell, édite dans VS Code. Version actuelle : **1.1.0**.
 Lire `README.md` (fonctionnement complet), `CHANGELOG.md` (historique), `docs/GAME_DESIGN.md` (règles et chiffres), `docs/SPINOFF_GUIDE.md` (déclinaisons).
 
 ## Règles de travail avec l'auteur

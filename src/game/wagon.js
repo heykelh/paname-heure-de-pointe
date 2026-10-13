@@ -9,10 +9,11 @@ import { CFG } from '../config.js';
 import { game } from '../core/state.js';
 import { any, chance, clamp, HUD, rnd, rndi, shuffle } from '../core/utils.js';
 import { ST, stationsBetween } from '../data/network.js';
-import { tr, trPair } from '../i18n/i18n.js';
+import { getLang, tr, trAny, trPair } from '../i18n/i18n.js';
 import { input } from '../input.js';
 import { haptic } from '../platform/native.js';
 import { LIGHT_DEB } from '../render/sprites.js';
+import { darkSpawn } from './dark.js';
 import { addEnt, eventOf, hurt, modeOf } from './entities.js';
 import { notify } from './notify.js';
 import { phaseDone } from './run.js';
@@ -24,7 +25,7 @@ const DOOR_X = [44, 316];              // bord gauche / droit du wagon (là où 
 export function nextTick() {
   const P = game.phase, run = game.run;
   if (!P.tickQ || !P.tickQ.length) {
-    let list = tr('tick.' + P.kind);
+    let list = run && run.darkOn ? tr('tick.dark') : tr('tick.' + P.kind);
     if (run && ['greve', 'pandemie'].includes(run.mode)) list = list.concat(tr('tick.' + run.mode));
     if (run && run.event !== 'calme') list = list.concat([tr('tick.event.' + run.event)]);
     P.tickQ = shuffle(list);
@@ -120,7 +121,7 @@ export function moveWalker(e, dt) {
     const s = e.seatT; s.claim = null;
     if (!s.occ && P.pl.seat !== s) {
       s.occ = true; s.pal = 'deb' + e.v; s.mask = e.mask; e.dead = true;
-      if (Math.hypot(P.pl.x - e.x, P.pl.y - e.y) < 110) { Snd.play('stolen'); const [t, sub] = trPair('n.stolenSeat'); notify(t, sub, { ent: e, col: 'red', key: 'stolen' }); }
+      if (Math.hypot(P.pl.x - e.x, P.pl.y - e.y) < 110) { game.run.st.seatsStolen++; Snd.play('stolen'); const [t, sub] = trPair('n.stolenSeat'); notify(t, sub, { ent: e, col: 'red', key: 'stolen' }); }
       return;
     }
     e.seatT = null;
@@ -142,6 +143,11 @@ export function updateWagon(dt) {
   }
   P.seats.forEach(s => { if (s.freed > 0) s.freed -= dt; });
   if (P.stopAt.length && P.timer <= P.stopAt[0].t) doStop(P.stopAt.shift().name);
+  if (run.darkOn) {   // DarkSide : pas de place assise, la police monte à bord
+    pl.seat = null; darkSpawn(dt);
+    if (P.timer <= 0) { Snd.play('doorsOpen'); phaseDone(); }
+    return;
+  }
 
   // S'asseoir sur une place libre
   if (!pl.seat) {
@@ -200,9 +206,13 @@ export function dameTouch(e, d) {
   if (pl.seat && !e.done) {
     e.done = true; const s = pl.seat; s.occ = true; s.pal = 'dame'; s.dame = true; s.mask = e.mask; e.dead = true;
     pl.seat = null; pl.x = s.x < 180 ? s.x + 52 : s.x - 30; input.tgt = null;
-    run.hero++; run.st.seatsGiven++; Snd.play('thanks'); Snd.play('hero'); haptic('success');
-    const [t, sub] = trPair('n.gaveSeat');
+    run.hero++; run.st.seatsGiven++; Snd.play('hero'); haptic('success');
+    // la mamie vous remercie… avec sa voix de mamie
+    const words = trAny('voice.mamie');
+    setTimeout(() => Snd.mamie(words, getLang()), 450);
+    const [t, sub] = trPair('n.mamie', { t: words });
     notify(t, sub, { ent: e, col: 'green', pop: { x: pl.x, y: pl.y - 26, text: '+1', col: 'green' } });
+    const [t2, sub2] = trPair('n.gaveSeat'); notify(t2, sub2, { icon: 'hero', col: 'green', quiet: true });
   } else if (!pl.seat && (e.cd || 0) <= 0) { e.cd = 3; const [t, sub] = trPair('n.dameNo'); notify(t, sub, { ent: e, col: 'grey', key: 'dame', quiet: true }); }
   e.cd = Math.max(0, (e.cd || 0) - 1 / 60);
 }
