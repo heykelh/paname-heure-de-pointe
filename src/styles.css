@@ -69,29 +69,39 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--yellow);ou
 /* Plan */
 #s-select .head{padding:18px 16px 4px}
 #s-select > *{flex:none}
-#map{width:100%;max-width:420px;height:auto;margin:0 auto;display:block}
-#map .st{cursor:pointer}
-#map .st rect{fill:var(--w);stroke:#000;stroke-width:2}
-#map .st.sel rect{fill:var(--yellow)}
-#map .st.off{pointer-events:none}
-#map .st circle.hit{fill:transparent;stroke:none;pointer-events:all}
-#map .st text{font-family:var(--px);font-size:9px;fill:var(--w)}
-#map .st:focus{outline:none}
-#map .st:focus-visible rect{stroke:var(--red);stroke-width:4}
+.mapBox{position:relative;margin:0 10px;box-shadow:0 0 0 3px var(--w)}
+#map{width:100%;height:min(46vh,340px);min-height:230px;display:block;touch-action:none;cursor:grab;image-rendering:auto;background:#0B1026}
+#map:focus-visible{outline:3px solid var(--yellow)}
+.zoom{position:absolute;right:6px;bottom:6px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:42px;height:42px;border:0;padding:0;font-size:16px;background:var(--panel);color:var(--w);box-shadow:inset 0 0 0 3px var(--w)}
+.searchRow{position:relative;display:flex;gap:8px;padding:6px 10px 10px}
+#stSearch{flex:1;min-width:0;height:42px;border:0;border-radius:0;padding:0 10px;font-family:var(--px);font-size:16px;letter-spacing:-1px;background:var(--w);color:#000;-webkit-appearance:none;appearance:none;user-select:text;-webkit-user-select:text}
+#stSearch::placeholder{color:#5A5A5A;font-size:9px;letter-spacing:0}
+.mini{flex:none;width:112px;min-height:42px;border:0;font-size:8px;line-height:1.5;text-transform:uppercase;background:var(--jade);color:var(--w);box-shadow:inset 0 0 0 3px var(--w)}
+.results{position:absolute;left:10px;right:10px;top:50px;z-index:6;display:flex;flex-direction:column;gap:2px;max-height:290px;overflow-y:auto;background:#000;padding:3px;box-shadow:0 0 0 3px var(--w)}
+.results p{margin:0;padding:10px;font-size:9px;line-height:1.7}
+.credit{font-size:8px !important;line-height:1.8;color:var(--g2)}
 .legend{display:flex;gap:18px;justify-content:center;padding:2px 0 10px}
 .badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:#fff;font-style:normal;font-size:10px;margin-right:8px;vertical-align:middle;box-shadow:inset 0 0 0 2px #000}
 .badge.A{background:#E3051C}.badge.B{background:#5291CE}.badge.C{background:#FFCE00;color:#1D2A5C}.badge.D{background:#00814F}.badge.E{background:#C04191}.badge.X{background:var(--g1)}
-.badge.mini{width:16px;height:16px;font-size:8px;margin:0 0 0 4px}
+.badge.mini{width:18px;height:18px;min-height:0;font-size:8px;margin:0 0 0 4px}
+.badge.metro{border-radius:50%}
+.badge.bis{font-size:7px;letter-spacing:-1px;width:24px;border-radius:10px}
+.badge.bis.mini{width:22px;font-size:6px}
+.tab.bis{width:40px;border-radius:50%;font-size:8px;letter-spacing:-1px}
+.branch{margin:6px 0 0;font-size:8px;color:var(--yellow);text-transform:uppercase}
 #s-select .sub{font-size:9px;color:var(--g2);margin-top:6px;min-height:16px}
-.tabs{display:flex;gap:8px;justify-content:center;padding:10px 0 4px}
-.tab{width:40px;height:36px;margin:0;border:0;font-size:14px;box-shadow:inset 0 0 0 3px #000;opacity:.55}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:12px 8px 4px}
+.tab{width:40px;height:40px;margin:0;border:0;font-size:12px;box-shadow:inset 0 0 0 3px #000;opacity:.8}
+.tab.all{width:84px;font-size:9px;background:var(--panel);color:var(--w);display:inline-flex;align-items:center;justify-content:center}
 .tab[aria-pressed="true"]{opacity:1;box-shadow:inset 0 0 0 3px #fff;transform:translateY(-2px)}
 .linename{margin:4px 16px 6px;font-size:8px;line-height:1.7;color:var(--g2);text-align:center}
 .stlist{display:flex;flex-direction:column;gap:6px;padding:0 16px 12px}
 .stbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;text-align:left;font-size:9px;line-height:1.5;padding:9px 10px 9px 14px;background:var(--panel);color:var(--w);box-shadow:inset 4px 0 0 var(--lc),inset 0 0 0 2px #3a4a80}
 .stbtn.sel{background:var(--yellow);color:#000}
 .stbtn:disabled{opacity:.35}
-.stbtn .cx{flex:none;display:flex}
+.stbtn .cx{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:112px;gap:2px 0}
+.stbtn{min-height:40px}
 .pad{padding:0 16px 18px}
 #confirm{position:sticky;bottom:12px;margin:0 12px 12px;display:none;z-index:3}
 #confirm.on{display:block}
@@ -121,7 +131,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--yellow);ou
 #pauseBtn.on{display:block}
 
 /* Fins */
-#s-over{justify-content:center;text-align:center}
+#s-over{justify-content:flex-start;text-align:center}
 .go-title{font-size:30px;line-height:1.1;color:var(--red);text-shadow:3px 3px 0 var(--rust);margin-bottom:12px}
 #s-over h2{color:var(--w);font-size:12px}
 #s-over p{font-size:10px;line-height:1.8}
@@ -208,3 +218,21 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--yellow);ou
 #s-win.dark .titlecard{background:#14040C;box-shadow:inset 0 0 0 2px #F83878}
 #s-win.dark .titlecard .tt b{color:#F878B8}
 .unlock{margin:4px 0 8px;padding:6px 8px;font-size:8px;color:#000;background:var(--yellow);box-shadow:inset 0 0 0 2px #000;animation:blink 1s steps(2,start) 3}
+
+/* ---------- v1.2 ---------- */
+/* « Vous me laissez votre place ? » */
+#s-choice{justify-content:center;background:rgba(0,0,0,.55)}
+.choiceBox{box-shadow:inset 0 0 0 3px var(--yellow)}
+.chHead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.chHead canvas{width:64px;height:80px;flex:none;image-rendering:pixelated;background:#3A4A80;box-shadow:inset 0 0 0 2px #000}
+.chHead b{display:block;font-weight:400;font-size:11px;color:var(--yellow);margin-bottom:6px}
+.chHead p{margin:0 !important;font-size:10px !important}
+#s-choice .btn{font-size:10px;text-transform:none;line-height:1.5}
+.btn.bad{background:#5A0A2A;box-shadow:inset 0 0 0 3px #F87858}
+.chHint{font-size:8px !important;color:var(--g2);margin:10px 0 0 !important}
+/* Titre de la honte au game over */
+.ovTitle{margin:12px auto;padding:10px;max-width:320px;background:#2A0A18;box-shadow:inset 0 0 0 2px #F87858;text-align:center}
+.ovTitle small{display:block;font-size:8px;color:var(--g2);margin-bottom:6px}
+.ovTitle b{display:block;font-weight:400;font-size:11px;line-height:1.5;color:#F8D878}
+.ovTitle span{display:block;font-size:8px;line-height:1.7;margin-top:6px}
+.choice.m-caca{box-shadow:inset 0 0 0 3px #A86A30;background:#2A1A0A}.choice.m-caca b{color:#E8A050}

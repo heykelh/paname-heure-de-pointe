@@ -36,4 +36,17 @@ export const MODES = {
     music: 'pandemie'
   }
 };
-export const MODE_ORDER = ['navigo', 'sans', 'greve', 'pandemie'];
+MODES.caca = {
+  // Caca Wars : aucun train ne circule… ou presque. Des projectiles partout, pas de sérénité en s'asseyant.
+  spawnMul: 1.2, lenMul: 1.25, wagonMul: 1, standers: 16, freeSeats: 2,
+  inspectors: false, jump: false, heroBonus: 4, scoreMul: 2, groupChance: .2,
+  extra: [['lanceur', 3], ['shlagg_ultime', 1.1], ['chien', 1.3], ['bombardier', 1.4]],
+  mul: { basique: .5, tchipeur: .5, susu: .6, artiste: .4, shlagg: .4, theologiste: .4 },
+  items: ['karcher', 'pince', 'pq', 'pardon'], mask: 0,
+  colombin: true, noSeatRegen: true, wagonThrowers: 3,
+  music: 'caca'
+};
+// Tutoriel : course guidée (aucune apparition automatique)
+MODES.tuto = { spawnMul: 0, lenMul: .4, wagonMul: 1, standers: 10, freeSeats: 3, inspectors: false, jump: false, heroBonus: 0, scoreMul: 1,
+               extra: [], mul: {}, items: [], mask: 0, tuto: true };
+export const MODE_ORDER = ['navigo', 'sans', 'greve', 'pandemie', 'caca'];

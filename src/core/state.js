@@ -4,7 +4,8 @@ export const game = {
   run: null,       // la course en cours (trajet, sérénité, pièces, statistiques…)
   phase: null,     // la phase en cours (entités, joueur, décor…)
   notes: { queue: [], cur: null },   // notifications affichées dans le HUD
-  sel: { step: 'from', from: null, to: null, pending: null }, selLine: 'A',
+  sel: { step: 'from', from: null, to: null, pending: null }, selLine: null,   // ligne affichée sur le plan (null = toutes)
+ 
   mode: 'navigo',  // 'navigo' | 'sans' | 'greve' | 'pandemie'  (voir data/modes.js)
   bannerNext: null,
   BGC: null, PAT: null

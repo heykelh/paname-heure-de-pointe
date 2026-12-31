@@ -3,7 +3,7 @@
 //  « péter un câble ». La jauge devient la MALVEILLANCE : elle monte
 //  en bousculant, volant, effrayant pigeons et rats, et redescend
 //  toute seule. À zéro : on se calme (retour en mode normal).
-//  La police (uniquement ici) vous poursuit : si elle vous touche, c'est fini.
+//  Police : désactivée par défaut depuis la v1.2 (CFG.dark.police) — le wagon est trop étroit pour l'esquiver.
 //  Tout reste cartoon : les gens s'envolent et font « POF ».
 // ============================================================
 import { Snd } from '../audio/audio.js';
@@ -32,6 +32,7 @@ export function startDark() {
 // Apparition des policiers (couloirs et wagon)
 export function darkSpawn(dt) {
   const P = game.phase, G = CFG.dark;
+  if (!G.police) return;   // désactivés depuis la v1.2 (voir config.js)
   if ((P.policeT = (P.policeT ?? 3) - dt) > 0) return;
   P.policeT = rnd(...G.policeEvery);
   const wagon = P.kind === 2;

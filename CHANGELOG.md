@@ -1,7 +1,81 @@
 # Historique — Paname Heure de Pointe
 
-Toutes les étapes du projet, de la première maquette à la v1.0.
+Toutes les étapes du projet, de la première maquette à aujourd'hui.
 Les dates sont celles des commits sur GitHub (`heykelh/paname-heure-de-pointe`) quand elles existent.
+
+---
+
+## v1.3.0 — « Tout le métro » (décembre 2026)
+
+### Réseau et plan
+- Les **16 lignes de métro** (1 à 14, 3bis, 7bis) et leurs 321 stations rejoignent les 5 RER. Branches et boucles à sens unique respectées (lignes 7, 7bis, 10 et 13).
+- L'itinéraire évite les longs couloirs quand un trajet voisin est meilleur, et indique la longueur de chaque correspondance.
+- **Nouveau plan** aux vraies positions : filtre par ligne, zoom (deux doigts, molette, boutons), déplacement au doigt, recherche sans accents, bouton « Trajet au hasard ».
+- Pastilles rondes pour le métro, carrées pour le RER ; « Ligne 4 » et « RER B » partout.
+
+### Les vrais couloirs
+- 302 trajets de quai à quai, d'après OpenStreetMap : virages, chicanes, épingles, escaliers, escalators, dans l'ordre et dans les deux sens. 43 correspondances sans relevé sont générées, toujours identiques.
+- Panneaux, fil de couleur au sol, et **mini-plan** du vrai tracé avec votre position.
+- Personne n'apparaît plus dans un mur : rats, projectiles et cortèges compris.
+
+### Les rames
+- Wagon de métro plus étroit, quatre ambiances selon le matériel, voiture suivante visible ou porte fermée, liseré et plan de ligne avec les prochaines stations.
+- Accélération, croisière, freinage : la foule penche. Métro aérien (lignes 2, 5 et 6) et Seine entre Passy et Bir-Hakeim.
+- Sons de synthèse : pneus, rails, sonnerie de fermeture. Aucun son existant n'a été modifié.
+- Trajets longs : 5 arrêts joués au maximum, les autres défilent dans le bandeau.
+
+### Et aussi
+- 6 spécialités de station : Saint-Lazare, Montparnasse, République, Barbès, Trocadéro, Pigalle.
+- La carte du HUD affiche le prochain arrêt en entier.
+- Crédit des données dans Options. Records, tenues et réglages conservés.
+
+---
+
+## v1.2.0 — « Caca Wars » (octobre 2026)
+
+### Nouveau mode : Caca Wars, la guerre du caca
+- « Aucun train ne circule… ou presque. » Un bestiaire rien qu'à lui : **lanceur de caca**, **Shlagg ultime** (il vous suit et lance trois projectiles à la fois), **chien sans laisse** (il laisse des mines), **pigeon bombardier** (fientes).
+- **Le Colombin** : une ombre grossit au sol, puis BOUM. S'il vous tombe dessus : **sérénité à zéro direct** (titre « Bouffeur de colombin en pleine poire — Miam miam, Nutella j'adore ça… t'as la réf ? »). Protégé par le Pardon, la bulle ou le Maxi gun vapeur.
+- Objets : **Maxi gun vapeur** (8 s, pulvérise tout ce qui arrive devant vous, même le colombin), **pince à linge** (dégâts divisés par deux), **PQ** (+12 sérénité).
+- Dans le train, la guerre continue, et **s'asseoir ne recharge plus la sérénité**.
+- Taches marron sur l'écran (« SPLAT »), musique de marche ridicule (tuba), annonces dédiées, score ×2.
+- 6 titres dédiés (Zéro trace, Pot de chambre ambulant, Nettoyeur haute pression, Esquiveur de colombin, Vétéran de la guerre du caca…).
+
+### Le wagon, version logique
+- Les voyageurs **montent et descendent par les portes** et **circulent par l'allée centrale** (fini de traverser les sièges).
+- **Durée du trajet proportionnelle au nombre de stations** : 1 station ≈ 17 s, 2 ≈ 26 s, 4 ≈ 44 s.
+
+### « Vous me laissez votre place ? »
+- Quand la **dame à la canne** ou la nouvelle **femme enceinte** arrive à côté de votre siège, le jeu propose 3 réponses : « Oui, avec plaisir la vieille ! », « Non, dégage sale boomer ! », « Pourquoi ? Y a pas d'autres places libres ? Va là-bas ! ».
+- Elles réagissent **à voix haute** (synthèse vocale) : remerciements si oui, insultes de mamie si non, « Bah voilà, fallait le dire ! » s'il y avait vraiment une place, ou « Y a RIEN là-bas, petit insolent ! » sinon.
+- Conséquences : héroïsme +1 (+2 pour la femme enceinte), ou sérénité et héroïsme en moins. Titres « Ennemi des boomers », « Ami des cigognes », « Agent d'orientation bénévole ».
+- La dame a maintenant une teinte de peau aléatoire partout (y compris dans « Les gens du métro » et une fois assise).
+
+### Incidents
+- **Malaise voyageur**, **agression voyageur**, **agression conducteur** : annonces aigries et provocatrices, le train s'arrête entre deux stations (un voyageur s'effondre, la foule s'agite), le couloir suivant est plus long et bondé quand les trains sont supprimés. Titre « Otage du RER ».
+
+### Nouveaux personnages
+- **Shlagg à la casquette** rouge et blanche : « Ça va mal finir ! » (audio uniquement, pas de bulle).
+- **Le Wesh** : survêt' brillant, sacoche, baskets fluo : « Wesh ! ».
+- **Guitariste relou** : il se fait passer pour un mendiant ; lui donner une pièce est un **piège** (sérénité en moins, pas d'héroïsme) : « C'est pas en lui donnant une pièce qu'il va la mettre en veilleuse. »
+- **Jean-Célestin** : se prend pour une racaille, tongs, pieds de Twingo accidentée, t-shirt de waifu, il vous suit pour vous parler de son build (et il sent).
+- **Femme enceinte** (wagon).
+- « Personne basique » devient **PNJ de base** : le relou de base qui se met toujours là où il ne faut pas, au pire moment.
+
+### DarkSide
+- **Plus de policiers** : trop durs à esquiver dans le wagon. La seule menace est votre colère qui retombe (réactivables dans `config.js` → `dark.police`).
+
+### Tutoriel
+- Nouveau bouton **Tutoriel** (mis en avant tant qu'il n'a pas été fait) : une course guidée Nation → Châtelet avec un synopsis drôle. On apprend à bouger, ramasser, esquiver, utiliser un objet, donner au mendiant, s'asseoir et répondre à la mamie. Fin : le « Diplôme du RER ».
+
+### Fin de partie
+- Le **game over affiche un titre de la honte** (« Pétage de câble certifié », « Burn-out express », « Pot de chambre ambulant »…).
+- Nouveaux titres et nouvelles lignes de statistiques (incidents, places refusées, cacas reçus).
+
+### Son
+- Voix (synthèse vocale, remplaçables par fichiers) pour la mamie, la femme enceinte, le Shlagg à la casquette, le Wesh et Jean-Célestin.
+- Nouveaux sons : splat, plop, prout, alerte et impact du colombin, vapeur, pince, guitare désaccordée, piège, annonce d'incident, aboiement, mouches. Musique « caca ».
+- Aucun son existant n'a été modifié.
 
 ---
 

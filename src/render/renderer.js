@@ -3,11 +3,13 @@ import { ctx } from '../core/canvas.js';
 import { game } from '../core/state.js';
 import { H, HUD, hash, rnd } from '../core/utils.js';
 import { T } from '../data/characters.js';
-import { LINES } from '../data/network.js';
+import { LINES, lineName } from '../data/network.js';
 import { tr } from '../i18n/i18n.js';
 import { input } from '../input.js';
-import { DOORS } from '../game/wagon.js';
-import { drawTiny } from './font.js';
+import { drawCouloir, drawMiniPlan } from './vue-couloir.js';
+import { bornes } from '../game/couloir.js';
+import { drawBars, drawRame, seatLook } from './rames.js';
+import { drawSmall, drawTiny, smallWrap } from './font.js';
 import { drawHUD } from './hud.js';
 import { B, body, drawEnt, drawMask, faience, kid, outlined, playerKey, playerMask, seated, SP } from './sprites.js';
 import { box, crisp, plaque, txt } from './text.js';
@@ -91,6 +93,7 @@ export function drawSolids() {
       }
       continue;
     }
+    if (s.kind === 'rampe') { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#C8CCD2'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = '#7C8088'; ctx.fillRect(x + 2, y + 1, 1, h - 2); continue; }
     if (s.kind === 'arm') continue; // bras fermé : déjà dessiné avec son tourniquet
     ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = '#5A5E66'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
@@ -109,58 +112,26 @@ export function drawCones() {
 }
 
 /* ---------- Le wagon ---------- */
-// Le quai vu par les portes ouvertes : des gens qui attendent
-function platformCrowd(side, t) {
-  const x0 = side ? 160 : 1;
-  for (let i = 0; i < 9; i++) {
-    const y = 40 + i * 31 + Math.floor(hash(i, side) * 10);
-    if (y > 300) break;
-    const k = Math.floor(hash(i, side + 7) * 8);
-    ctx.drawImage(body('deb' + k, undefined, Math.floor(t * 4 + i) % 2), x0 + Math.floor(hash(i, 9) * 8), y);
-  }
-}
+// Le décor, la caisse et les portes : render/rames.js (RER et métro)
 export function drawWagon() {
-  const P = game.phase, lc = LINES[game.run.legs[game.run.leg].line].c, open = P.doorsOpen > 0, t = P.t;
-  // dehors : le tunnel qui défile, ou le quai quand les portes sont ouvertes
-  if (open) {
-    faience(ctx, 0, 0, 24, 320); faience(ctx, 156, 0, 24, 320);
-    ctx.fillStyle = '#8C8E88'; ctx.fillRect(12, 0, 12, 320); ctx.fillRect(156, 0, 12, 320);
-    platformCrowd(0, t); platformCrowd(1, t);
-    ctx.fillStyle = '#F2C230'; ctx.fillRect(22, 0, 2, 320); ctx.fillRect(156, 0, 2, 320);
-  } else {
-    ctx.fillStyle = '#14161A'; ctx.fillRect(0, 0, 180, 320);
-    ctx.fillStyle = '#2A2C30'; ctx.fillRect(10, 0, 1, 320); ctx.fillRect(14, 0, 1, 320); ctx.fillRect(165, 0, 1, 320); ctx.fillRect(169, 0, 1, 320);
-    ctx.fillStyle = '#F2E6A0'; const sp = t * 260; for (let k = 0; k < 4; k++) { const yy = Math.floor((sp + k * 90) % 380) - 30; ctx.fillRect(4, yy, 3, 12); ctx.fillRect(173, (yy + 45 + 380) % 380 - 30, 3, 12); }
-  }
-  // caisse
-  ctx.fillStyle = '#000'; ctx.fillRect(25, 0, 130, 320);
-  ctx.fillStyle = '#ECECE8'; ctx.fillRect(26, 0, 4, 320); ctx.fillRect(150, 0, 4, 320);
-  ctx.fillStyle = lc; ctx.fillRect(26, 0, 1, 320); ctx.fillRect(153, 0, 1, 320);
-  ctx.fillStyle = '#5A5C60'; ctx.fillRect(30, 0, 120, 320);
-  for (let i = 0; i < 260; i++) { ctx.fillStyle = i % 2 ? '#6E7074' : '#4A4C50'; ctx.fillRect(30 + Math.floor(hash(i, 1) * 120), Math.floor(hash(i, 2) * 320), 1, 1); }
-  for (const dy0 of DOORS) {
-    const dy = B(dy0), o = open ? Math.min(9, Math.round((CFG.wagon.doorTime - P.doorsOpen) * 30), Math.round(P.doorsOpen * 30)) : 0;
-    ctx.fillStyle = '#4A4C50'; ctx.fillRect(30, dy - 14, 120, 28);
-    ctx.fillStyle = '#F2C230'; ctx.fillRect(30, dy - 14, 120, 1); ctx.fillRect(30, dy + 13, 120, 1);
-    ctx.fillStyle = '#9AA0A8'; ctx.fillRect(25, dy - 14, 5, 14 - o); ctx.fillRect(25, dy + o, 5, 14 - o); ctx.fillRect(150, dy - 14, 5, 14 - o); ctx.fillRect(150, dy + o, 5, 14 - o);
-    ctx.fillStyle = open && Math.floor(t * 4) % 2 ? '#3AD86A' : '#E83A2A'; ctx.fillRect(28, dy - 1, 1, 2); ctx.fillRect(151, dy - 1, 1, 2);
-  }
+  const P = game.phase, t = P.t, K = seatLook();
+  drawRame();
   const on = Math.floor(t * 4) % 2, fast = Math.floor(t * 10) % 2;
   for (const s of P.seats) {
     const x = B(s.x), y = B(s.y), w = B(s.w), h = B(s.h);
     ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
-    if (s.strap) { ctx.fillStyle = '#E4572E'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = '#F8905A'; ctx.fillRect(x + 1, y + 1, w - 2, 1); }
+    if (s.strap) { ctx.fillStyle = K.strap; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = K.strapHi; ctx.fillRect(x + 1, y + 1, w - 2, 1); }
     else {
-      ctx.fillStyle = '#2B3E8C'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-      ctx.fillStyle = '#4A5EB0'; ctx.fillRect(x + 1, y + 1, w - 2, 2);
-      ctx.fillStyle = '#00A88F'; ctx.fillRect(x + 3, y + 5, 1, 1); ctx.fillRect(x + 8, y + 7, 1, 1);
-      ctx.fillStyle = '#E2007A'; ctx.fillRect(x + 6, y + 4, 1, 1); ctx.fillRect(x + 10, y + 8, 1, 1);
+      ctx.fillStyle = K.seat; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.fillStyle = K.seatHi; ctx.fillRect(x + 1, y + 1, w - 2, 2);
+      ctx.fillStyle = K.motif[0]; ctx.fillRect(x + 3, y + 5, 1, 1); ctx.fillRect(x + 8, y + 7, 1, 1);
+      ctx.fillStyle = K.motif[1]; ctx.fillRect(x + 6, y + 4, 1, 1); ctx.fillRect(x + 10, y + 8, 1, 1);
     }
     if (!s.occ && (s.freed > 0 ? fast : on)) { ctx.fillStyle = s.freed > 0 ? '#F8F8F8' : '#F8D878'; ctx.fillRect(x - 1, y - 1, w + 2, 1); ctx.fillRect(x - 1, y + h, w + 2, 1); ctx.fillRect(x - 1, y - 1, 1, h + 2); ctx.fillRect(x + w, y - 1, 1, h + 2); }
   }
   for (const s of P.seats) if (s.occ) {
     const sx = B(s.x) + (s.strap ? -1 : 0), sy = B(s.y) - (s.strap ? 8 : 5);
-    ctx.drawImage(seated(s.pal), sx, sy);
+    ctx.drawImage(seated(s.pal, s.skin), sx, sy);
     drawMask(ctx, sx + 6, sy + 12, s.mask);
     if (s.dame) { ctx.fillStyle = '#503000'; ctx.fillRect(sx + 12, sy + 7, 1, 8); }
   }
@@ -168,8 +139,9 @@ export function drawWagon() {
 // Panneau en haut du wagon : la ligne au départ, le nom de la station quand les portes sont ouvertes
 function wagonSign() {
   const P = game.phase, L = game.run.legs[game.run.leg];
-  if (P.station) plaque(P.station.toUpperCase().slice(0, 20), 90, TOP + 4);
-  else if (P.t < 4) plaque(tr('plaque.line') + ' ' + L.line, 90, TOP + 4);
+  if (P.halt > 0) { if (Math.floor(P.t * 3) % 2) plaque(tr('plaque.halt'), 90, TOP + 12); }
+  else if (P.station) plaque(P.station.toUpperCase().slice(0, 20), 90, TOP + 12);
+  else if (P.t < 4) plaque(lineName(L.line).toUpperCase(), 90, TOP + 12);
 }
 
 /* ---------- Le joueur ---------- */
@@ -231,6 +203,50 @@ function darkOverlay(t) {
   ctx.restore();
 }
 
+/* ---------- Caca Wars ---------- */
+// L'ombre du colombin qui grossit avant l'impact
+function colombinShadow(c, t) {
+  const x = B(c.x), y = B(c.y), k = 1 - Math.max(0, c.t) / CFG.caca.colombinWarn, r = Math.round(4 + k * 12);
+  ctx.save(); ctx.globalAlpha = .45; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, r, r * .55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (Math.floor(t * 8) % 2) txt('!', x, y - 26, '#F83800', 'center');
+  const fy = Math.round(TOP + (y - TOP - 20) * k * k);   // il tombe…
+  if (k > .55) ctx.drawImage(SP.poopFace, x - 13, fy - 20, 27, 27);
+}
+// Le Maxi gun vapeur : un cône de vapeur vers le haut
+function steam(pl, t) {
+  const x = B(pl.x), y = B(pl.y) - 10, R = B(CFG.caca.karcherRange);
+  for (let i = 0; i < 40; i++) {
+    const k = ((i * 7 + Math.floor(t * 60)) % 40) / 40, dy = k * R, w = 13 + dy * .35;
+    ctx.fillStyle = i % 3 ? 'rgba(220,240,255,.55)' : 'rgba(127,224,248,.6)';
+    ctx.fillRect(Math.round(x + Math.sin(i * 12.9 + t * 9) * w), Math.round(y - dy), 2, 2);
+  }
+  ctx.drawImage(SP.karcher, x + 3, y - 4);
+}
+// SPLAT : des taches marron sur l'écran
+function splat(k) {
+  ctx.save(); ctx.globalAlpha = Math.min(1, k);
+  const blob = (x, y, r) => { ctx.fillStyle = '#5A3818'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#8A5A2A'; ctx.beginPath(); ctx.arc(x - 2, y - 2, r * .6, 0, 7); ctx.fill(); };
+  blob(18, TOP + 22, 12); blob(30, TOP + 36, 5); blob(158, 250, 14); blob(146, 268, 6); blob(165, TOP + 60, 4); blob(40, 280, 8);
+  ctx.restore();
+}
+
+/* ---------- Tutoriel : le texte en bas de l'écran et la cible ---------- */
+function tutoPanel(P) {
+  const T = P.tuto, t = P.t;
+  if (T.target) {
+    const x = B(T.target.x), y = B(T.target.y), r = 8 + Math.floor(t * 4) % 3;
+    ctx.strokeStyle = '#58D854'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + .5, y + .5, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#58D854'; ctx.fillRect(x - 1, y - 1, 3, 3);
+  }
+  if (!T.text) return;
+  const lines = smallWrap(T.text, 160), h = lines.length * 9 + 8 + (T.step === 8 ? 9 : 0), y0 = 284 - h;   // au-dessus du bouton pause
+  ctx.fillStyle = '#000'; ctx.fillRect(4, y0 - 1, 172, h + 2);
+  ctx.fillStyle = '#F8D878'; ctx.fillRect(5, y0, 170, h);
+  ctx.fillStyle = '#1D2A5C'; ctx.fillRect(6, y0 + 1, 168, h - 2);
+  lines.forEach((l, i) => drawSmall(ctx, l, 10, y0 + 5 + i * 9, '#F8F8F8', 'left', null));
+  if (T.step === 8 && Math.floor(t * 2) % 2) drawSmall(ctx, tr('tuto.tap'), 90, y0 + 5 + lines.length * 9, '#F8D878', 'center', null);
+}
+
 /* ---------- Petits textes qui s'envolent, nuages « POF » ---------- */
 function drawPops() {
   for (const p of game.phase.pops || []) {
@@ -273,14 +289,15 @@ export function render() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 180, 320);
   ctx.save();
   if (P.shake > 0) ctx.translate(Math.round(rnd(-2, 2)), Math.round(rnd(-2, 2)));
-  if (P.kind === 2) drawWagon(); else { drawBG(); drawDecos(); drawSolids(); }
+  if (P.kind === 2) drawWagon(); else { if (P.geo) drawCouloir(); else drawBG(); drawDecos(); drawSolids(); }
   drawCones();
   const list = P.ents.slice().sort((a, b) => a.y - b.y);
   for (const e of list) {
     if (e.type === 'runner' && !e.armed) { if (Math.floor(P.t * 8) % 2) txt('!', B(e.x), TOP + 4, '#F83800', 'center'); continue; }
     const D = T[e.type];
+    if (P.kind !== 2 && D.beh === 'march' && e.yeet === undefined) { const [l, r] = bornes(e.y); if (e.x < l || e.x > r) continue; }   // le cortège sort du mur
     if (D.aura && e.yeet === undefined) {   // zone d'accordéon / de toux
-      const r = B(D.aura); ctx.fillStyle = D.auraSnd === 'cough' ? '#A8C890' : '#F878F8';
+      const r = B(D.aura); ctx.fillStyle = D.auraSnd === 'cough' ? '#A8C890' : D.auraSnd === 'flies' ? '#8A7A4A' : '#F878F8';
       for (let i = 0; i < 28; i += 2) { const a = i * Math.PI / 14 + P.t * .6; ctx.fillRect(Math.round(B(e.x) + Math.cos(a) * r), Math.round(B(e.y) + Math.sin(a) * r), 1, 1); }
     }
     if (e.yeet !== undefined) {   // éjecté : il tournoie
@@ -296,14 +313,25 @@ export function render() {
         drawTiny(ctx, tr('banner.greve'), (x1 + x2) / 2, yb + 1, '#E83A2A', 'center', null);
       }
     }
-    drawEnt(ctx, e, e.t);
+    if (e.lying) {   // malaise voyageur : allongé par terre, on fait cercle autour
+      ctx.save(); ctx.translate(B(e.x), B(e.y)); ctx.rotate(Math.PI / 2); drawEnt(ctx, e, 0, 0, 3); ctx.restore();
+      if (Math.floor(P.t * 2) % 2) drawTiny(ctx, '?!', B(e.x), B(e.y) - 14, '#F8F8F8', 'center');
+      continue;
+    }
+    if (P.kind === 2 && P.lean && e.type === 'debout') { ctx.save(); ctx.translate(0, Math.round(P.lean)); drawEnt(ctx, e, e.t); ctx.restore(); }
+    else drawEnt(ctx, e, e.t);
   }
-  if (P.kind === 2) wagonSign();
+  if (P.kind === 2) { drawBars(); wagonSign(); }
   if (game.run && game.run.darkOn && P.kind) darkOverlay(P.t);
+  if (P.colombin) colombinShadow(P.colombin, P.t);
+  if (P.pl && P.pl.karcher > 0) steam(P.pl, P.t);
+  drawMiniPlan();
   if (P.pl) drawPlayer();
   drawPuffs();
   drawQTE();
   drawPops();
+  if (P.splat > 0) splat(P.splat);
+  if (P.tuto) tutoPanel(P);
   ctx.restore();
   if (game.run && P.kind) { drawTicker(); drawHUD(game.state === 'play' ? rdt : 0, P.t); }
 }

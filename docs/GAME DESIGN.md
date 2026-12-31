@@ -1,4 +1,4 @@
-# Game design — Paname Heure de Pointe (v1.1)
+# Game design — Paname Heure de Pointe (v1.2)
 
 Document de référence du concept, pour faire évoluer le jeu ou le décliner (spin-offs). Les valeurs chiffrées sont celles de `src/config.js`, `src/data/*.js` au moment de la v1.0.
 
@@ -74,7 +74,16 @@ Règle de ton : tout reste cartoon (les gens s'envolent et font « POF »), l'é
 - **Skins** : 10 tenues (4 libres, 6 à débloquer par un exploit), 4 teintes de peau ; contour, flèche et anneau rendent le joueur toujours repérable.
 - **Saxophone** : sous 20 % de sérénité, musique qui monte en volume (la tension devient comique).
 
-## 14. Pistes pour la suite
+## 14. Nouveautés v1.2
+- **Caca Wars** : mode « tir » inversé. Projectiles (caca −6, fiente −3), mines (crotte −4), Shlagg ultime (éventail de 3). Colombin toutes les 16–26 s : 1,4 s d'alerte (ombre qui grossit), rayon d'impact 30 ; touché = sérénité 0, sauf protection. Maxi gun vapeur : cône vers le haut de 130 unités pendant 8 s. Pince : dégâts ×0,5 pendant 12 s. Pas de régénération assise. Score : +30 par projectile détruit, +150 par colombin esquivé, −20 par caca reçu, ×2.
+- **Wagon** : chemins par l'allée (x 128–232) et les vestibules de portes ; durée = 8 s + 9 s par station (15–50 s).
+- **Choix de la place** (dame, femme enceinte) : oui (+1 / +2 héroïsme), non (−8 sérénité, −1 héroïsme), « là-bas » (neutre s'il y a une place libre, sinon −5 sérénité).
+- **Incidents** : 35 % des trajets en wagon (arrêt de 6 à 9 s, chrono figé, −0,5 sérénité/s debout), 22 % des couloirs de départ (longueur ×1,35, foule ×1,35). Agression conducteur : le couloir suivant est aussi bondé.
+- **Guitariste** : 35 % des « mendiants » ; lui donner une pièce = −8 sérénité, 0 héroïsme, et il joue faux à côté de vous.
+- **DarkSide** sans police.
+- **Tutoriel** scripté en 9 étapes (`game/tuto.js`).
+
+## 15. Pistes pour la suite
 - Défis quotidiens (même trajet + même événement pour tout le monde, classement).
 - Succès à débloquer et collection (bestiaire à compléter, raretés vues).
 - Personnalisation du personnage (tenues gagnées avec les pièces).

@@ -10,6 +10,19 @@ const passed = (r, id) => r.legs.some(l => l.from === id || l.to === id);
 
 export const TITLES = [
   { id: 'phoenix',     p: 101, ok: s => s.calmed },
+  { id: 'colombinEvite', p: 99, ok: s => s.colombinDodged + s.colombinSaved >= 1 },
+  { id: 'karcherHumain', p: 98, ok: s => s.cacaDestroyed >= 15, n: s => s.cacaDestroyed },
+  { id: 'zeroTrace',   p: 96,  ok: (s, r) => r.mode === 'caca' && s.cacas === 0 },
+  { id: 'potChambre',  p: 94,  ok: s => s.cacas >= 8, n: s => s.cacas },
+  { id: 'boomer',      p: 93,  ok: s => s.refused >= 1, n: s => s.refused },
+  { id: 'cigogne',     p: 87,  ok: s => s.seatsGivenE >= 1 },
+  { id: 'guitare',     p: 81,  ok: s => s.trapped >= 1 },
+  { id: 'otage',       p: 79,  ok: s => s.incidents >= 2, n: s => s.incidents },
+  { id: 'orientation', p: 73,  ok: s => s.redirected >= 1 },
+  { id: 'malfinir',    p: 72,  ok: s => (s.hitBy.shlagg_casquette || 0) >= 2 },
+  { id: 'jc',          p: 71,  ok: s => (s.hitBy.jeanceles || 0) >= 2 },
+  { id: 'wesh',        p: 70,  ok: s => (s.hitBy.wesh || 0) >= 2, n: s => s.hitBy.wesh },
+  { id: 'cacaSurvivor', p: 66, ok: (s, r) => r.mode === 'caca' },
   { id: 'shiny',       p: 100, ok: s => s.shiny > 0 },
   { id: 'ticketSol',   p: 97,  ok: s => s.ticketFound },
   { id: 'fraude',      p: 95,  ok: s => s.frauds >= 1 && s.fines === 0 },
@@ -48,7 +61,7 @@ export const TITLES = [
   { id: 'fusee',       p: 57,  ok: (s, r) => r.time < 150, n: (s, r) => mmss(r.time) },
   { id: 'tortue',      p: 56,  ok: (s, r) => r.time > 330, n: (s, r) => mmss(r.time) },
   { id: 'fauche',      p: 55,  ok: (s, r) => r.coins === 0 },
-  { id: 'chatelet',    p: 54,  ok: (s, r) => passed(r, 'chatelet') },
+  { id: 'chatelet',    p: 54,  ok: (s, r) => ['chatelet', 'm_chatelet', 'm_les_halles'].some(id => passed(r, id)) },
   { id: 'correspondances', p: 53, ok: (s, r) => r.legs.length >= 3, n: (s, r) => r.legs.length - 1 },
   // Titres par défaut : un au hasard, pour ne jamais voir deux fois le même
   { id: 'banal1',      p: 10,  ok: () => true, pool: true },

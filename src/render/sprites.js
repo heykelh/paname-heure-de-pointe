@@ -2,6 +2,7 @@ import { ctx } from '../core/canvas.js';
 import { hash } from '../core/utils.js';
 import { PLAYER_TONES, skinById } from '../data/skins.js';
 import THEME from '../theme/index.js';
+import { LINES } from '../data/network.js';
 import { drawTiny } from './font.js';
 
 // ============================================================
@@ -84,14 +85,18 @@ const STRIPES = ['..KKCCCCKK..', '.KWWWWWWWWK.', 'KCCKCCCCcKcK', 'KWWKWWWWWKWK',
 const bodyFrames = (top, low0, low1) => [0, 1, 2, 3].map(i => arms(top, i === 1 ? 1 : i === 3 ? 2 : 0).concat(i % 2 ? low1 : low0));
 const COAT0 = ['.KCCCCCCCcK.', '..KCCCCCcK..'].concat(LEGS0.slice(1)), COAT1 = ['.KCCCCCCCcK.', '..KCCCCCcK..'].concat(LEGS1.slice(1));
 const ROBE = ['.KCCCCCCCcK.', '.KCCCCCCCcK.', 'KCCCCCCCCccK', 'KKKKKKKKKKKK'];
+// Short + tongs (Jean-Célestin) : les mollets sont à l'air
+const SHORTS0 = [BELT, '...KPPKPpK..', '...KSSKSsK..', '...KSSKSsK..', '...KFFKFFK..'];
+const SHORTS1 = [BELT, '..KPPKKPpK..', '..KSSK.KsSK.', '.KSSK..KsSK.', '.KFFK...KFFK'];
 const BODIES = {
   std:     bodyFrames(TORSO, [BELT].concat(LEGS0), [BELT].concat(LEGS1)),
   coat:    bodyFrames(TORSO, COAT0, COAT1),
   tie:     bodyFrames(TIE, [BELT].concat(LEGS0), [BELT].concat(LEGS1)),
   stripes: bodyFrames(STRIPES, [BELT].concat(LEGS0), [BELT].concat(LEGS1)),
-  robe:    bodyFrames(TORSO, ROBE.concat(['...KFK.KFK..']), ROBE.concat(['..KFK..KFK..']))
+  robe:    bodyFrames(TORSO, ROBE.concat(['...KFK.KFK..']), ROBE.concat(['..KFK..KFK..'])),
+  shorts:  bodyFrames(TORSO, SHORTS0, SHORTS1)
 };
-const TOPS = { std: TORSO, coat: TORSO, tie: TIE, stripes: STRIPES, robe: TORSO };
+const TOPS = { std: TORSO, coat: TORSO, tie: TIE, stripes: STRIPES, robe: TORSO, shorts: TORSO };
 const SIT_LEGS = ['.KKPPPPPpKK.', '..KFFKKFFK..'];
 /* ---------- Enfant (9×13) ---------- */
 const KTOP = ['..KKKKK..', '.KHjHHHK.', 'KHHHHHHhK', 'KHSSSSShK', 'KSESSSEsK', '.KrSmSrK.', '..KKsKK..', '.KCCCCcK.', 'KCKCCCKcK', 'KSKCCCKsK', '.KPPPPpK.'];
@@ -123,6 +128,13 @@ export const PAL = {
   zombie:       { H: '#3A4A2A', S: '#8CB070', C: '#5A5A6A', P: '#3A3A4A', F: '#2A2A2A', E: '#F83800', head: 'short' },
   sixseven:     { H: '#B8B8B8', S: '#F0C8A0', C: '#B8F818', P: '#3A5AA8', F: '#F8F8F8', A: '#E83A2A', head: 'backcap', face: ['beard'] },
   mais:         { H: '#2A1A10', S: '#F0C8A0', C: '#8A5A2A', P: '#3A3A3A', F: '#2A2A2A', A: '#3A6A3A', head: 'beanie', face: ['mustache'] },
+  shlagg_casquette: { H: '#8A6A3A', S: '#E8C090', C: '#6B5A3A', P: '#4A3A2A', F: '#2A2018', A: '#E83A2A', head: 'cap', body: 'coat', face: ['beard'] },
+  wesh:         { H: '#2A1A10', S: '#F0C8A0', C: '#2A4AC8', P: '#2A4AC8', F: '#F8F8F8', A: '#202020', head: 'cap' },
+  jeanceles:    { H: '#4A3A2A', S: '#F8E0C8', C: '#202020', P: '#3A4A6A', F: '#D8B090', head: 'long', body: 'shorts', face: ['glasses'] },
+  guitariste:   { H: '#5A3A20', S: '#F0C8A0', C: '#8A6A4A', P: '#3A3A3A', F: '#2A2A2A', A: '#C83A3A', head: 'beanie', body: 'coat', face: ['beard'] },
+  enceinte:     { H: '#5A3020', S: '#F0C8A0', C: '#E87AA0', P: '#3A3A5A', F: '#101010', head: 'long', body: 'robe', face: ['blush'] },
+  lanceur:      { H: '#3A2A1A', S: '#F0C8A0', C: '#6A5A3A', P: '#3A3A3A', F: '#2A2A2A', A: '#5A3A1A', head: 'beanie', face: ['beard'] },
+  shlagg_ultime:{ H: '#6A4A2A', S: '#E8C090', C: '#5A3A1A', P: '#3A2A1A', F: '#2A1A10', head: 'long', body: 'coat', face: ['beard', 'shades'] },
   policier:     { H: '#2A1A10', S: '#F0C8A0', C: '#1A2A5A', P: '#101828', F: '#101010', A: '#1A2A5A', T: '#101828', W: '#A8C8F0', head: 'cap', body: 'tie' },
   mendiant:     { H: '#6A6A6A', S: '#B87A4A', C: '#6A3A2A', P: '#3A3A3A', F: '#2A2A2A', A: '#3A5A3A', head: 'beanie', body: 'coat', face: ['beard'] },
   dame:         { H: '#F0F0F0', S: '#F0C8A0', C: '#B07AA0', P: '#5A4A7A', F: '#101010', head: 'bun', body: 'robe', face: ['glasses', 'blush'] },
@@ -140,11 +152,12 @@ export const SKINS = ['#F0C8A0', '#E0A878', '#B87A4A', '#7A4A2A'];
 // Personnages négatifs (ceux qui font perdre de la sérénité) : uniquement les teintes claires
 export const NEG_SKINS = [0, 1];
 // Personnages bienveillants : toutes les teintes
-export const KIND = ['mendiant', 'dame'];
+export const KIND = ['mendiant', 'dame', 'enceinte'];
 // Tenues de foule (deb0…deb7) utilisées par les gêneurs : seulement celles à peau claire
 export const LIGHT_DEB = [0, 2, 5, 6];
 export const SKINNED = ['tchipeur', 'voleur', 'shlagg', 'shlagg_rolex', 'susu', 'frotteur', 'runner', 'artiste', 'mendiant', 'theologiste', 'encombrant',
-                        'poussette', 'controleur', 'dame', 'manifestant', 'trottinette', 'tousseur', 'sixseven', 'mais', 'policier'];
+                        'poussette', 'controleur', 'dame', 'manifestant', 'trottinette', 'tousseur', 'sixseven', 'mais', 'policier',
+                        'shlagg_casquette', 'wesh', 'jeanceles', 'guitariste', 'enceinte', 'lanceur', 'shlagg_ultime'];
 
 /* ---------- Fabrication des sprites (mis en cache) ---------- */
 const CACHE = new Map();
@@ -247,7 +260,26 @@ export function buildSprites() {
   // Armes débloquées avec les pièces (pour neutraliser les voleurs) et ticket valide
   SP.parapluie = spr(['...KKK...', '.KKRRRKK.', 'KRRWRRRRK', 'KKKKKKKKK', '....K....', '....K....', '....K....', '..K.K....', '...K.....'], { K: '#000000', R: '#D82800', W: '#F87858' });
   SP.baguette = spr(['......KK', '.....KYK', '....KYOK', '...KYOK.', '..KYOK..', '.KYOK...', 'KYOK....', 'KKK.....'], { K: '#000000', Y: '#E8B060', O: '#B87830' });
+  // Caca Wars : projectiles, mines, colombin, chien, et les objets de défense
+  const pm = { K: '#000000', B: '#8A5A2A', b: '#B07A3A', D: '#5A3818', W: '#F8F8F8' };
+  SP.poop = spr(['...K...', '..KBK..', '.KBbBK.', '.KDDDK.', 'KBBbBBK', 'KDDDDDK', '.KKKKK.'], pm);
+  SP.poopFace = spr(['....K....', '...KBK...', '..KBbBK..', '..KDDDK..', '.KWKBKWK.', '.KBBbBBK.', 'KDDKKKDDK', 'KBBBBBBBK', '.KKKKKKK.'], pm);
+  SP.crotte = spr(['..KK..', '.KBbK.', 'KBBDDK', '.KKKK.'], pm);
+  SP.fiente = spr(['.K.', 'KWK', '.K.'], { K: '#9A9A9A', W: '#F8F8F8' });
+  const dm = { K: '#000000', B: '#A86A30', b: '#7A4A20', W: '#F8F8F8', P: '#E87AA0' };
+  SP.dog = [spr(['.......KK.', 'K.....KBBK', 'KK....KBWK', '.KBBBBBBBP', '.KBBBBBbK.', '.KBK..KBK.', '.K.K..K.K.'], dm),
+            spr(['.......KK.', '......KBBK', 'K.....KBWK', 'KKBBBBBBBP', '.KBBBBBbK.', '..KBKKBK..', '..K.KK.K..'], dm)];
+  SP.karcher = spr(['......KKKKK', 'KKKKKKKYYYK', 'KWWYYYYYYYK', 'KKKKKKKYYYK', '....KKKKKKK', '....KBBK...', '....KKKK...'], { K: '#000000', Y: '#F8D030', W: '#BCBCBC', B: '#3A3A3A' });
+  SP.pince = spr(['.KK..', 'KWWK.', 'KWWK.', '.KWWK', '.KWWK', 'KWKWK', 'KK.KK'], { K: '#000000', W: '#D8A060' });
   SP.ticket = spr(['KKKKKKKKKK', 'KVVVVVVVVK', 'KWWWWWWWWK', 'KWKKWKWWWK', 'KWWWWWKKWK', 'KKKKKKKKKK'], { K: '#000000', V: '#8C4FBF', W: '#F8F0D8' });
+}
+
+// Pastille de ligne en pixels, centrée en (x, y) : ronde pour le métro, carrée pour le RER (11 px)
+export function lineBadge(g, L, x, y) {
+  const l = LINES[L], short = L.replace('bis', 'B');
+  const disc = (r, col) => { g.fillStyle = col; for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt((r + .4) * (r + .4) - j * j)); g.fillRect(x - w, y + j, 2 * w + 1, 1); } };
+  if (l.metro) { disc(6, '#F8F8F8'); disc(5, l.c); } else { g.fillStyle = '#F8F8F8'; g.fillRect(x - 6, y - 6, 13, 13); g.fillStyle = l.c; g.fillRect(x - 5, y - 5, 11, 11); }
+  drawTiny(g, short, x + .6, y - 2, l.ink, 'center', null);
 }
 
 /* ---------- Décor : carreaux, sol, affiches ---------- */
@@ -345,6 +377,17 @@ export function drawEnt(c, e, t, px, py) {
     case 'parapluie': c.drawImage(SP.parapluie, x - 4, y - 5 + f2(3)); sparkle(c, x, y, t, '#F8D878', 8); return;
     case 'baguette': c.drawImage(SP.baguette, x - 4, y - 4 + f2(3)); sparkle(c, x, y, t, '#F8D878', 8); return;
     case 'epi': c.drawImage(SP.corn[f2(10)], x - (f2(10) ? 3 : 1), y - (f2(10) ? 1 : 3)); return;
+    case 'caca': c.drawImage(SP.poop, x - 3, y - 3 + f2(12)); c.fillStyle = '#5A3818'; c.fillRect(x - 5 + f2(8) * 9, y - 5, 1, 1); return;
+    case 'fiente': c.drawImage(SP.fiente, x - 1, y - 1); return;
+    case 'crotte': c.drawImage(SP.crotte, x - 3, y - 2); c.fillStyle = '#202020'; c.fillRect(x - 2 + Math.round(Math.cos(t * 9) * 4), y - 5 + Math.round(Math.sin(t * 7) * 2), 1, 1); return;
+    case 'colombin': { // le caca ultime : énorme, avec ses mouches
+      c.drawImage(SP.poopFace, x - 13, y - 22, 27, 27);
+      c.fillStyle = '#202020'; for (let i = 0; i < 4; i++) { const a = t * 5 + i * 1.6; c.fillRect(Math.round(x + Math.cos(a) * 14), Math.round(y - 12 + Math.sin(a * 1.3) * 9), 1, 1); }
+      return; }
+    case 'karcher': c.drawImage(SP.karcher, x - 5, y - 3 + f2(3)); sparkle(c, x, y, t, '#7FE0F8', 9); return;
+    case 'pince': c.drawImage(SP.pince, x - 2, y - 3 + f2(3)); if (f2(4)) twinkle(c, x + 4, y - 4, '#F8F8F8'); return;
+    case 'chien': { const img = SP.dog[f2(10)]; if (e.vx < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, -5, y - 4); c.restore(); } else c.drawImage(img, x - 5, y - 4); return; }
+    case 'bombardier': { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 3, y + 10, 6, 2); c.drawImage(SP.pigeon[1], x - 4, y - 3 + f2(8)); return; }
     case 'pigeon': { const f = e.fly ? f2(10) : 0; c.drawImage(SP.pigeon[e.fly ? f : 0], x - 4, y - 3 - (!e.fly && Math.floor(t * 2) % 3 === 0 ? 1 : 0)); return; }
     case 'rat': { const img = SP.rat[f2(12)]; if (e.vx > 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, -5, y - 2); c.restore(); } else c.drawImage(img, x - 5, y - 2); return; }
     case 'rambarde': c.drawImage(SP.pole, x - 3, y - 3); c.fillStyle = '#58D854'; for (let i = 0; i < 4; i++) { const a = i * 1.57 + t * 2; c.fillRect(Math.round(x + Math.cos(a) * 5), Math.round(y + Math.sin(a) * 5), 1, 1); } return;
@@ -357,7 +400,7 @@ export function drawEnt(c, e, t, px, py) {
     crowdBits(c, x + sx, y, v); drawMask(c, x + sx, y, e.mask);
     return;
   }
-  const still = K === 'theologiste' || K === 'artiste' || K === 'mendiant' || K === 'controleur' || K === 'trottinette' || K === 'mais';
+  const still = ['theologiste', 'artiste', 'mendiant', 'controleur', 'trottinette', 'mais', 'guitariste', 'lanceur'].includes(K) || e.lying;
   const f = still ? 0 : walk(t, K === 'runner' ? 16 : K === 'zombie' ? 4 : K === 'policier' ? 10 : 8);
   let key = K;
   if (K === 'shlagg_shiny') key = 'shiny' + Math.floor(t * 6) % 4;
@@ -408,6 +451,34 @@ export function drawEnt(c, e, t, px, py) {
       break; }
     case 'susu': c.fillStyle = '#A4E4FC'; for (let i = 0; i < 3; i++) c.fillRect(x - 6 + i * 6, y - 12 + Math.floor((t * 12 + i * 4) % 14), 1, 2); break;
     case 'tchipeur': if (((e.t || 0) % 2.4) < .55) speech(c, x + 3, y - 22, 'TCHIP'); break;
+    case 'shlagg_casquette': // casquette rouge et blanche (pas de bulle : il parle, c'est tout)
+      c.fillStyle = '#F8F8F8'; c.fillRect(x - 2, y - 11, 4, 2); c.fillRect(x - 5, y - 9, 10, 1);
+      c.fillStyle = '#B8F818'; for (let k = 0; k < 3; k++) c.fillRect(x + ((Math.floor(t * 6) + k) % 2) * 2 - 1, y - 15 - k * 2, 1, 1); break;
+    case 'wesh': // bandes du survêt', sacoche en bandoulière, baskets fluo
+      c.fillStyle = '#F8F8F8'; c.fillRect(x - 6, y - 3, 1, 3); c.fillRect(x + 5, y - 3, 1, 3); c.fillRect(x - 3, y + 1, 1, 4); c.fillRect(x + 2, y + 1, 1, 4);
+      c.fillStyle = '#000'; c.fillRect(x - 4, y - 4, 1, 1); c.fillRect(x - 3, y - 3, 1, 1); c.fillRect(x - 2, y - 2, 1, 1); c.fillRect(x - 1, y - 1, 1, 1); c.fillRect(x, y - 1, 4, 3);
+      c.fillStyle = '#58D854'; c.fillRect(x - 3, y + 5, 2, 1); c.fillRect(x + 1, y + 5, 2, 1); break;
+    case 'jeanceles': // t-shirt imprimé, tongs, et une petite nuée de mouches
+      c.fillStyle = '#58D854'; c.fillRect(x - 1, y - 3, 2, 2); c.fillStyle = '#F8F8F8'; c.fillRect(x - 1, y - 3, 1, 1);
+      c.fillStyle = '#000'; c.fillRect(x - 2, y + 5, 1, 1); c.fillRect(x + 1, y + 5, 1, 1);
+      c.fillStyle = '#202020'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; c.fillRect(Math.round(x + Math.cos(a) * 8), Math.round(y - 8 + Math.sin(a * 1.4) * 5), 1, 1); } break;
+    case 'guitariste': // il ressemble à un mendiant… avec une guitare
+      c.fillStyle = '#000'; c.fillRect(x - 3, y - 2, 7, 6); c.fillStyle = '#C8823A'; c.fillRect(x - 2, y - 1, 5, 4); c.fillStyle = '#000'; c.fillRect(x, y, 1, 1);
+      c.fillStyle = '#5A3A1A'; for (let k = 0; k < 6; k++) c.fillRect(x + 3 + k, y - 2 - k, 1, 1);
+      c.fillStyle = '#000'; c.fillRect(x - 11, y - 1, 5, 5); c.fillStyle = '#F8F8F8'; c.fillRect(x - 10, y, 3, 3);
+      if (!e.done) sparkle(c, x, y - 3, t);
+      else { c.fillStyle = '#F878F8'; for (let i = 0; i < 2; i++) { const a = t * 4 + i * 3, nx = Math.round(x + Math.cos(a) * 10), ny = Math.round(y - 16 + Math.sin(a * 1.3) * 3); c.fillRect(nx, ny, 1, 4); c.fillRect(nx - 2, ny + 3, 2, 2); } }
+      break;
+    case 'enceinte': // le ventre arrondi
+      c.fillStyle = '#000'; c.fillRect(x - 4, y - 3, 8, 6); c.fillStyle = darken(PAL.enceinte.C, 1.15); c.fillRect(x - 3, y - 2, 6, 4); c.fillStyle = '#F8F8F8'; c.fillRect(x - 2, y - 2, 1, 1);
+      if (!e.done) sparkle(c, x, y - 3, t, '#F8A0C8'); break;
+    case 'lanceur': // il brandit son projectile
+      c.drawImage(SP.poop, x + 4, y - 14 + Math.floor((e.t || 0) * 4) % 2); c.fillStyle = '#5A3818'; c.fillRect(x - 6, y - 1, 2, 2); break;
+    case 'shlagg_ultime': { // le niveau jamais vu : nuage brun, mouches, et un caca en guise de couronne
+      c.drawImage(SP.poop, x - 3, y - 19);
+      c.fillStyle = 'rgba(138,90,42,.45)'; for (let i = 0; i < 6; i++) { const a = t * 2 + i; c.fillRect(Math.round(x + Math.cos(a) * 11), Math.round(y - 4 + Math.sin(a) * 8), 2, 2); }
+      c.fillStyle = '#202020'; for (let i = 0; i < 4; i++) { const a = t * 7 + i * 1.6; c.fillRect(Math.round(x + Math.cos(a) * 9), Math.round(y - 10 + Math.sin(a * 1.2) * 6), 1, 1); }
+      break; }
     case 'sixseven': { // il « pèse » avec ses mains : six… seven…
       const up = Math.floor((e.t || 0) * 3) % 2;
       c.fillStyle = '#000'; c.fillRect(x - 9, y - 4 + up * 2, 3, 3); c.fillRect(x + 6, y - 2 - up * 2, 3, 3);

@@ -16,6 +16,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const KICK_SFX = s => s.tone(120, .14, { type: 'sine', vol: .3, slide: 45, at: .45 });
 // Autres noms de fichiers acceptés pour un même son (ex. game-over.mp3 pour le game over)
 const SAMPLE_ALIAS = { over: 'game-over', win: 'victoire' };
+// Profils de voix (synthèse vocale) : hauteur, vitesse, voix féminine
+const VOICES = {
+  mamie: { pitch: 1.55, rate: .78, female: true }, enceinte: { pitch: 1.2, rate: 1.02, female: true },
+  casquette: { pitch: .55, rate: .85 }, wesh: { pitch: .85, rate: 1.05 }, jc: { pitch: 1.35, rate: 1.25 }
+};
 
 export const Snd = {
   ac: null,
@@ -80,6 +85,10 @@ export const Snd = {
          sixseven, mamie (voix), hit-sixseven, hit-rat, hit-mais, hit-epi, music-darkside, music-sax
        Les voix (« SIX SEVEN », la mamie) utilisent la synthèse vocale du téléphone quand elle existe ;
        un fichier sixseven.mp3 ou mamie.mp3 la remplace.
+       v1.2 : splat, plop, fart, colombinWarn, colombin, karcher, pince, badGuitar, trap, incident, choice, flies, woof,
+         hit-shlagg_casquette, hit-wesh, hit-jeanceles, hit-lanceur, hit-shlagg_ultime, hit-chien, hit-caca, hit-crotte, music-caca
+       Voix (fichiers optionnels) : voice-casquette, voice-wesh, voice-jc, voice-mamie-oui, voice-mamie-non, voice-mamie-labas,
+         voice-enceinte-oui, voice-enceinte-non, voice-enceinte-labas (sinon synthèse vocale)
      Tout son absent garde sa version synthétisée. */
   async loadSamples() {
     try {
@@ -165,6 +174,7 @@ export const Snd = {
     const r = rand(.94, 1.06);
     switch (name) {
       case 'tap': this.tone(1046 * r, .05, { vol: .06 }); break;
+      case 'sonnerie': for (let i = 0; i < 9; i++) this.tone(i % 2 ? 1480 : 1568, .075, { type: 'square', vol: .028, at: i * .11, lp: 3200 }); break;   // métro : fermeture des portes
       case 'select': this.tone(784, .06, { vol: .07 }); this.tone(1175, .09, { vol: .07, at: .05 }); break;
       case 'coin': { // « ding » à deux notes façon console 8 bits
         const ac = this.ac, t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square';
@@ -263,6 +273,24 @@ export const Snd = {
       case 'sixseven': // « SIX… SEVEN ! »
         if (!this.say(['six', 'seven !'], { lang: 'en-US', pitch: 1.15, rate: 1.1, gap: .05 })) { this.tone(392, .2, { type: 'square', vol: .06, slide: 330, lp: 1600 }); this.tone(523, .3, { type: 'square', vol: .06, slide: 440, lp: 1600, at: .3 }); }
         break;
+      // ---- v1.2 ----
+      case 'splat': this.noise(.2, { ftype: 'lowpass', f: 700, vol: .4, brown: true }); this.noise(.12, { f: 400, q: 2, vol: .2, at: .02 }); this.tone(160 * r, .18, { type: 'sine', vol: .12, slide: 70 }); break;
+      case 'plop': this.tone(500 * r, .12, { type: 'sine', vol: .14, slide: 140 }); this.noise(.08, { ftype: 'lowpass', f: 600, vol: .2, brown: true, at: .05 }); break;
+      case 'fart': this.tone(rand(80, 110), .5, { type: 'sawtooth', vol: .08, slide: rand(55, 70), vib: [rand(18, 30), 22], lp: 500, attack: .02 }); this.noise(.4, { ftype: 'lowpass', f: 300, vol: .2, brown: true }); break;
+      case 'colombinWarn': for (let i = 0; i < 3; i++) this.tone(1200 - i * 300, .14, { type: 'square', vol: .06, at: i * .16, slide: 900 - i * 300 }); break;
+      case 'colombin': // l'impact du caca ultime
+        this.duck(.15, 1.5); this.noise(.8, { ftype: 'lowpass', f: 160, to: 60, vol: .7, brown: true }); this.tone(70, .8, { type: 'sine', vol: .35, slide: 35 });
+        this.play('fart'); this.noise(.4, { f: 500, q: 1, vol: .25, at: .1 }); break;
+      case 'karcher': this.noise(.35, { ftype: 'highpass', f: 2500, vol: .14, attack: .02 }); this.noise(.3, { f: 1200, q: .7, vol: .06 }); break;
+      case 'pince': this.tone(1800, .05, { type: 'square', vol: .06 }); this.tone(900, .1, { type: 'sine', vol: .08, at: .05, slide: 1400 }); break;
+      case 'badGuitar': // guitare désaccordée : la pire chanson du monde
+        [196, 247, 233, 185, 208, 175].forEach((f, i) => { this.tone(f * r, .35, { type: 'sawtooth', vol: .035, lp: 1600, at: i * .14, detune: rand(-40, 40) }); this.tone(f * 1.5, .3, { type: 'triangle', vol: .03, at: i * .14 + .01, detune: 60 }); }); break;
+      case 'trap': this.play('steal'); this.tone(330, .4, { type: 'square', vol: .05, slide: 165, at: .2 }); break;
+      case 'incident': // annonce d'incident : trois notes qui descendent… comme le moral
+        this.duck(.25, 3); [784, 659, 523].forEach((f, i) => { this.tone(f, .7, { type: 'sine', vol: .1, at: i * .32 }); this.tone(f / 2, .5, { type: 'triangle', vol: .05, at: i * .32 }); }); this.tone(392, 1, { type: 'sine', vol: .08, at: 1, vib: [5, 8] }); break;
+      case 'choice': this.tone(988, .08, { type: 'square', vol: .06 }); this.tone(1319, .12, { type: 'square', vol: .06, at: .09 }); break;
+      case 'flies': for (let i = 0; i < 2; i++) this.tone(rand(180, 240), .5, { type: 'sawtooth', vol: .012, vib: [rand(40, 70), 30], lp: 1200, at: i * .1 }); break;
+      case 'woof': this.tone(260 * r, .1, { type: 'square', vol: .07, slide: 180, lp: 1400 }); this.tone(240 * r, .14, { type: 'square', vol: .07, slide: 170, lp: 1400, at: .16 }); break;
       case 'crowdOh': for (let i = 0; i < 4; i++) this.tone(rand(230, 330), .7, { type: 'sawtooth', vol: .025, slide: rand(160, 200), lp: 900, attack: .08, at: .15 + i * .03 }); this.noise(.6, { f: 700, q: .8, vol: .08, at: .15, attack: .1 }); break; // « ohhh ! » de la foule
     }
   },
@@ -327,6 +355,11 @@ export const Snd = {
       case 'rat': this.play('squeak'); break;
       case 'epi': this.noise(.06, { ftype: 'lowpass', f: 800, vol: .3, brown: true }); this.tone(300, .1, { type: 'triangle', vol: .08, slide: 200, at: .03 }); break;   // « tchok » de l'épi
       case 'mais': this.tone(600, .12, { type: 'triangle', vol: .1, slide: 500, at: .03 }); this.tone(500, .18, { type: 'triangle', vol: .1, slide: 380, at: .17 }); break;
+      case 'caca': case 'fiente': this.play('splat'); break;
+      case 'crotte': this.play('splat'); this.play('fart'); break;
+      case 'chien': this.play('woof'); break;
+      case 'lanceur': case 'shlagg_ultime': this.play('fart'); break;
+      case 'colombin': this.play('colombin'); break;
       case 'debout': // « hmpf »
         this.tone(200 * r, .14, { type: 'triangle', vol: .09, slide: 160 }); this.noise(.08, { ftype: 'lowpass', f: 500, vol: .1 }); break;
       default: this.tone(260 * r, .1, { type: 'triangle', vol: .08, slide: 200, at: .03 });
@@ -356,6 +389,15 @@ export const Snd = {
     if (this.say(text, { lang: lang === 'en' ? 'en-GB' : 'fr-FR', pitch: 1.55, rate: .78, female: true })) return;
     // pas de synthèse vocale : petite mélodie chevrotante
     [660, 620, 700, 560].forEach((f, i) => this.tone(f, .22, { type: 'triangle', vol: .09, vib: [7, 22], at: i * .2, slide: f * .93 }));
+  },
+
+  // Voix d'un personnage : fichier « voice-<nom> » s'il existe, sinon synthèse vocale, sinon petits « bla-bla »
+  voice(profile, text, lang, file) {
+    if (file && this.sample(file)) return;
+    const P = VOICES[profile] || {}, l = lang === 'en' ? (P.en || 'en-GB') : 'fr-FR';
+    if (this.say(text, { lang: l, pitch: P.pitch ?? 1, rate: P.rate ?? 1, female: P.female })) return;
+    const base = 300 * (P.pitch ?? 1);
+    for (let i = 0; i < 4; i++) this.tone(base * rand(.85, 1.2), .12, { type: 'triangle', vol: .08, vib: P.female ? [7, 18] : null, at: i * .13 });
   },
 
   /* ---------- musique ----------
@@ -414,8 +456,14 @@ export const Snd = {
       const sp = c.doorsOpen ? 0 : (c.wagonSpeed ?? 1);
       set(this.crowd, .04 + .06 * st.crowd); set(this.rumble, .1 + .3 * sp); set(this.hum, .02 * sp); set(this.whine, .012 * sp);
       this.whine.o.frequency.setTargetAtTime(240 + 260 * sp, t, .5);
+      if (c.metro) {   // métro : roulement feutré sur pneus, claquements secs sur fer (le RER garde ses sons)
+        set(this.rumble, c.pneus ? .05 + .16 * sp : .08 + .26 * sp); set(this.hum, (c.pneus ? .045 : .02) * sp); set(this.whine, (c.pneus ? .02 : .008) * sp);
+        this.whine.o.frequency.setTargetAtTime(c.pneus ? 300 + 420 * sp : 200 + 240 * sp, t, .4);
+        if (c.pneus) { if (sp > .3 && (st.clackT -= dt) <= 0) { st.clackT = 1.6 / sp; this.noise(.5, { ftype: 'lowpass', f: 260, vol: .12, brown: true, attack: .2, bus: this.ambBus }); } }
+        else if (sp > .2 && (st.clackT -= dt) <= 0) { st.clackT = .62 / sp; for (const d of [0, .08, .2, .28]) this.noise(.035, { ftype: 'bandpass', f: 1500, q: 2, vol: .07, at: d, bus: this.ambBus }); }
+      }
       // « ta-dam ta-dam » des rails
-      if (sp > .2 && (st.clackT -= dt) <= 0) { st.clackT = .95 / sp; for (const d of [0, .11]) this.noise(.07, { ftype: 'lowpass', f: 380, vol: .35, brown: true, at: d, bus: this.ambBus }); }
+      else if (sp > .2 && (st.clackT -= dt) <= 0) { st.clackT = .95 / sp; for (const d of [0, .11]) this.noise(.07, { ftype: 'lowpass', f: 380, vol: .35, brown: true, at: d, bus: this.ambBus }); }
     } else if (m === 'menu') {
       set(this.crowd, .05); set(this.rumble, .04); set(this.hum, 0); set(this.whine, 0);
     } else { set(this.crowd, 0); set(this.rumble, 0); set(this.hum, 0); set(this.whine, 0); }

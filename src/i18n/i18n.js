@@ -36,6 +36,7 @@ export const trAny = key => { const a = tr(key); return Array.isArray(a) ? a[Mat
 export function applyDom() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n, el.dataset.i18nParams ? JSON.parse(el.dataset.i18nParams) : undefined); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = tr(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', tr(el.dataset.i18nAria)));
 }
 // Paire [titre, sous-titre] avec variables remplacées (notifications 'n.<id>', modes, événements…)

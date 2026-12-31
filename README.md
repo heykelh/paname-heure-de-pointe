@@ -1,6 +1,6 @@
-# Paname Heure de Pointe — v1.1
+# Paname Heure de Pointe — v1.3
 
-> Survivre à l'heure de pointe du RER parisien, en pixel art rétro façon NES.
+> Survivre à l'heure de pointe du métro et du RER parisiens, en pixel art rétro façon NES.
 > Jeu web + appli Android/iOS, en français et en anglais.
 > En ligne : **https://paname-heure-de-pointe.vercel.app/**
 
@@ -36,7 +36,7 @@ Le document de game design est dans **[docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 | | |
 |---|---|
 | **Genre** | Jeu d'esquive / runner vertical, parties de 2 à 5 minutes |
-| **Univers** | Le RER parisien à l'heure de pointe (lignes A, B, C, D, E et leurs grandes stations) |
+| **Univers** | Le métro parisien (16 lignes, 321 stations) et les 5 RER à l'heure de pointe |
 | **Style** | Pixel art NES (180×320 pixels agrandis), couleurs officielles du métro et du RER, carrelage blanc biseauté, plaques émaillées bleues |
 | **Ton** | Humour parisien du quotidien : tchips, Shlaggs, accordéonistes, strapontins, contrôleurs… |
 | **Plateformes** | Navigateur (PWA installable, marche hors ligne), Android et iOS (Capacitor) |
@@ -47,22 +47,22 @@ Le document de game design est dans **[docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 
 ## 2. Comment se déroule une partie
 
-1. **Choix du trajet** sur le plan du RER (ou dans la liste par ligne). Le jeu calcule l'itinéraire le plus court ; une correspondance « coûte » 3 stations.
+1. **Choix du trajet** sur le plan du métro et du RER (zoom, filtre par ligne, recherche, trajet au hasard). Le jeu calcule l'itinéraire ; une correspondance « coûte » 2 stations, plus 1 par 150 m de couloir.
 2. **Choix du mode** (4 « galères », voir plus bas). Le record de chaque mode est affiché.
 3. **Votre course** : l'itinéraire détaillé et l'**événement du jour** tiré au hasard (pluie, canicule, soldes…).
 4. **Synopsis** : une petite histoire trop sérieuse (rendez-vous crucial, entretien d'embauche, le gratin de maman qui refroidit…).
 5. **Phase 1 — rejoindre le quai** : le couloir défile. On passe d'abord les tourniquets (bip Navigo, ou saut en mode Sans Navigo), puis on esquive la foule jusqu'au quai.
 6. **Phase 2 — survivre au wagon** : vue de dessus d'une rame bondée. Les places libres clignotent : s'asseoir recharge la sérénité. À chaque station, les portes s'ouvrent : **des voyageurs descendent, d'autres montent et foncent sur les places libres**. Freinages brutaux, regards noirs sur les strapontins, dame à la canne à qui céder sa place.
-7. **Correspondance** (si besoin) : phases 1 et 2 recommencent sur la ligne suivante.
+7. **Correspondance** (si besoin) : le vrai couloir de quai à quai (virages, escaliers, escalators, mini-plan), puis un nouveau wagon.
 8. **Phase 3 — atteindre la sortie** : couloir, escalator, portillons de sortie (contrôleurs en mode Sans Navigo).
 9. **Fin de course** : note (S à D), score, record, titre drôle, mentions, et carte à partager.
 10. **Sérénité à zéro ?** Le game over propose de **péter un câble** : c'est le mode **DarkSide** (voir ci-dessous).
 
 ### Le mode DarkSide
 Proposé une fois par course quand la sérénité tombe à zéro. Tout devient sombre et apocalyptique (teinte rouge, cendres, éclairs, musique dédiée), le personnage a les yeux rouges et fume des oreilles.
+- Pas de policiers depuis la v1.2 (réactivables : `dark.police` dans `config.js`).
 - La jauge devient la **MALVEILLANCE** (le « S » devient « M ») : bousculer quelqu'un (+7), lui faire les poches (+5), effrayer un pigeon (+6), écraser un rat (+12), dépouiller le mendiant (+18), pousser une mamie (+20), renverser un contrôleur (+10). Elle redescend toute seule (−2,2/s).
 - Jauge pleine : **rage**, on fonce plus vite. Jauge à zéro : **retour au calme**, la course reprend normalement avec 30 % de sérénité.
-- Les **policiers** n'existent que dans ce mode : ils vous poursuivent (moins vite que vous). S'ils vous touchent : **arrêté**, fin de course. Au bout de 14 s, ils abandonnent (« policier semé »).
 - Fin de course sombre : statistiques DarkSide, 12 titres sombres (« Bowling humain », « Terreur des mamies », « Dératiseur fou », « Ennemi public n°1 »…), record séparé et carte de partage sombre.
 - Tout reste cartoon : les gens s'envolent en tournoyant et font « POF ». Réglages : `CFG.dark` dans `config.js`.
 
@@ -73,6 +73,7 @@ Proposé une fois par course quand la sérénité tombe à zéro. Tout devient s
 | **Avec Navigo** | Le mode normal. La foule, rien que la foule. | — |
 | **Sans Navigo** | Tourniquets fermés : il faut **tapoter vite** pour les sauter (« Oh le fraudeur ! Sale pauvre ! »). Des **contrôleurs** balaient le couloir du regard : être vu coûte 10 pièces, ou la partie si on ne peut pas payer. Ils patrouillent en équipe à la sortie. | +2 héroïsme à l'arrivée, score ×1,3 |
 | **Grève** | Deux fois plus de monde, des groupes plus gros, couloirs et trajet plus longs, 34 voyageurs debout et **une seule** place libre dans le wagon. Des **cortèges de manifestants** traversent le couloir en rang serré avec leur banderole « GRÈVE ! », et des **trottinettes** foncent en diagonale. Musique de fanfare, annonces spéciales. | +3 héroïsme, score ×1,5 |
+| **Caca Wars** | « Aucun train ne circule… ou presque. » Lanceurs de caca, Shlagg ultime, chiens (mines), pigeons bombardiers et le **Colombin** (une ombre au sol, puis sérénité à zéro direct). S'asseoir ne repose plus. Objets : Maxi gun vapeur, pince à linge, PQ. | +4 héroïsme, score ×2 |
 | **Pandémie** | Ambiance Covid : **la plupart des gens portent un masque** (souvent sous le nez…). Des **tousseurs** répandent un nuage qui fait fondre la sérénité, des **zombies** vous suivent lentement partout, y compris dans le wagon. Le **gel hydroalcoolique** soigne, les **rouleaux de PQ** rapportent gros. Musique inquiétante. | +3 héroïsme, score ×1,5 |
 
 Tous les réglages des modes sont dans `src/data/modes.js`.
@@ -110,14 +111,27 @@ Tous dessinés en code (pixel art original 12×18, avec ombrages), dans `src/ren
 
 **Spécial Grève et Pandémie** : Manifestant (9, en cortège), Trottinette (13, en diagonale), Tousseur (4 + nuage de toux), Zombie (16, lent mais il vous suit).
 
-**À aider** : Mendiant (donnez une pièce : +1 héroïsme), Dame à la canne (cédez-lui votre place dans le wagon : +1 héroïsme).
+**À aider** : Mendiant (donnez une pièce : +1 héroïsme), Dame à la canne (+1 héroïsme si vous lui cédez votre place), Femme enceinte (+2).
+
+**Relous de la v1.2** : le **PNJ de base** (ex-Personne basique), le **Shlagg à la casquette** (« Ça va mal finir ! »), le **Wesh** (« Wesh ! »), **Jean-Célestin** (le geek qui se prend pour une racaille, en tongs), le **Guitariste relou** (un faux mendiant : lui donner une pièce est un piège).
+
+**Spécial Caca Wars** : lanceur de caca, Shlagg ultime, chien sans laisse, pigeon bombardier, et le Colombin.
 
 **Les habitués** : Voyageur debout (le mur humain du wagon, 2 par bousculade), Pigeon (inoffensif, il s'envole).
 
 > Règle de conception : **aucun personnage négatif n'a la peau foncée** (teintes claires uniquement pour les gêneurs). Toutes les teintes sont utilisées pour les personnages bienveillants et les voyageurs assis. Voir `NEG_SKINS`, `LIGHT_DEB` et `KIND` dans `sprites.js`.
 
+### Le wagon
+Les voyageurs montent et descendent **par les portes** et circulent **par l'allée**. La durée du trajet dépend du nombre de stations (1 station ≈ 17 s). Des **incidents** peuvent arriver : malaise voyageur, agression voyageur ou conducteur (le train s'arrête, le trajet s'allonge, le couloir suivant est bondé).
+
+### « Vous me laissez votre place ? »
+Assis dans le wagon, la **dame à la canne** ou la **femme enceinte** vient vous demander votre place : 3 réponses (oui / non, dégage / va là-bas), avec des réactions à voix haute et des conséquences (héroïsme, sérénité).
+
+### Les correspondances réelles
+Chaque couloir suit un trajet d'OpenStreetMap (`src/data/correspondances.json`). « Tracé réel » s'affiche quand le relevé est complet, « Tracé approximatif » sinon. Réglages : `CFG.couloir` dans `config.js`. Code : `game/couloir.js` et `render/vue-couloir.js`.
+
 ### Les spécialités des stations
-Le couloir d'une station (départ, correspondance, sortie) a sa propre foule, annoncée par une notification : **Châtelet** (plus de contrôleurs, Shlaggs relous qui vous suivent), **Gare du Nord** (vendeurs de maïs), **Gare de Lyon** et **CDG** (valises), **La Défense** (traders qui courent), **Stade de France** (supporters en bande), **Saint-Michel** (théologistes, musiciens), **Marne-la-Vallée** (enfants, poussettes), **Nation** (cortèges), **Champ de Mars** (touristes). Réglages : `stations` dans `src/theme/paname.js`.
+Le couloir d'une station (départ, correspondance, sortie) a sa propre foule, annoncée par une notification : **Châtelet** (plus de contrôleurs, Shlaggs relous qui vous suivent), **Gare du Nord** (vendeurs de maïs), **Gare de Lyon** et **CDG** (valises), **La Défense** (traders qui courent), **Stade de France** (supporters en bande), **Saint-Michel** (théologistes, musiciens), **Marne-la-Vallée** (enfants, poussettes), **Nation** (cortèges), **Champ de Mars** (touristes), **Saint-Lazare** (gens pressés), **Montparnasse** (valises), **République** (cortèges), **Barbès** (cabas), **Trocadéro** (photos), **Pigalle** (accordéons). Réglages : `stations` dans `src/theme/paname.js`.
 
 ## 6. Les objets
 
@@ -140,6 +154,9 @@ Le couloir d'une station (départ, correspondance, sortie) a sa propre foule, an
 
 ### Le personnage (skins)
 Menu **Personnage** sur l'écran titre : 10 skins (Classique, Parisienne, Costard, Sportif ; à débloquer : Héros, Gréviste, Infirmier, Doré, Shiny, Punk) et 4 teintes de peau. Le joueur a toujours un **contour jaune**, une **flèche** au-dessus de la tête et un anneau au sol : impossible de le perdre dans la foule. Skins : `src/data/skins.js`.
+
+### Le tutoriel
+Bouton **Tutoriel** sur l'écran titre : une course guidée (bouger, ramasser, esquiver, objets, mendiant, s'asseoir, répondre à la mamie) qui se termine par le « Diplôme du RER ». Code : `src/game/tuto.js`.
 
 ## 7. L'écran de jeu (HUD)
 
@@ -215,7 +232,9 @@ src/
     modes.js             ← les 4 modes (foule, wagon, règles, bonus)
     events.js            ← les événements du jour
     titles.js            ← les titres drôles de fin et les seuils de note
-    network.js           ← construit le réseau depuis le thème + calcul d'itinéraire
+    network.js           ← réseau RER + métro (graphe orienté) et calcul d'itinéraire
+    trajets.js           ← trajets à pied des correspondances
+    reseau-metro.json, correspondances.json ← données (ne pas modifier à la main)
   i18n/fr.js, en.js      ← TOUS LES TEXTES (menus, annonces, répliques, titres, notifications)
   audio/audio.js         ← moteur sonore : bruitages, cris des personnages, ambiance, fichiers perso
   audio/tracks.js        ← musiques chiptune originales
@@ -223,17 +242,25 @@ src/
   render/font.js         ← polices pixel 3×5 (petits chiffres) et 5×7 (notifications)
   render/text.js         ← texte Press Start net, plaques émaillées
   render/hud.js          ← la barre du haut (humeur, jauge, carte de notification)
+  render/vue-couloir.js  ← dessin des vrais couloirs et mini-plan
+  render/rames.js        ← wagons (RER et 4 ambiances de métro), tunnel, aérien, Seine
   render/renderer.js     ← décor, wagon, joueur, bulle, petits textes
   game/run.js            ← enchaînement des phases, victoire, game over, pause
   game/update.js         ← boucle de jeu : déplacements, comportements, collisions, bulle, série zen
   game/entities.js       ← apparitions, cortèges, raretés, dégâts, objets, contrôleurs
+  game/couloir.js        ← géométrie des couloirs : bornes(y) donne les bords du passage
   game/wagon.js          ← phase 2 : sièges, stations, montées/descentes, freinages, dame
   game/gates.js          ← tourniquets et saut (Sans Navigo)
   game/notify.js         ← notifications du HUD et petits chiffres
   game/stats.js          ← statistiques, score, note, titres, records, skins débloqués
-  game/dark.js           ← le mode DarkSide (malveillance, police, retour au calme)
+  game/dark.js           ← le mode DarkSide (malveillance, retour au calme)
+  game/caca.js           ← le mode Caca Wars (projectiles, colombin, Maxi gun vapeur)
+  game/choice.js         ← « Vous me laissez votre place ? » (les 3 réponses)
+  game/incidents.js      ← malaise voyageur, agressions (arrêt du train, couloir bondé)
+  game/tuto.js           ← le tutoriel
   data/skins.js          ← les skins du joueur et leurs conditions de déblocage
   ui/screens.js          ← écrans HTML : menus, plan, modes, itinéraire, fin de course
+  ui/map.js              ← le plan (zoom, déplacement, filtre)
   ui/share.js            ← l'image de partage
   platform/native.js     ← vibrations, partage, bouton retour Android (Capacitor)
   styles.css             ← apparence des menus
@@ -248,7 +275,7 @@ CLAUDE.md                ← contexte du projet pour Claude
 - *Ajouter un personnage* : une ligne dans `T` (`data/characters.js`), son poids dans `WAVE` ou dans un mode, une palette dans `PAL` (`render/sprites.js`), ses textes `char.<id>` (fr + en), son cri dans `Snd.hit()` (`audio/audio.js`), et sa place dans `BESTIARY`.
 - *Ajouter un mode* : une entrée dans `MODES` + `MODE_ORDER`, ses textes `mode.<id>`, éventuellement une musique dans `tracks.js` et un titre dans `titles.js`.
 - *Ajouter un événement du jour* : une entrée dans `EVENTS`, ses textes `event.<id>` et `tick.event.<id>`.
-- *Ajouter une station* : dans `theme/paname.js` (ligne, nom, position sur le plan).
+- *Ajouter une station* : une gare RER dans `theme/paname.js` (ligne, nom, position en mètres) ; le métro vient de `reseau-metro.json`.
 
 ## 12. Mettre tes propres sons
 
@@ -267,6 +294,8 @@ CLAUDE.md                ← contexte du projet pour Claude
 - Nouveaux en v1.0 : `auraOn`, `auraPop`, `yeet` (gêneur éjecté), `shiny`, `rolex`, `gel`, `pq`, `cough`, `cortege`, `bell`, `notify`, `streak`, `stolen` (place volée), `grade`, `record`.
 - Nouveaux en v1.1 : `darkOn`, `siren`, `arrest`, `smack`, `squeak` (rat), `throw` (maïs), `weapon`, `smash`, `ticket`, `pardonPush`, `unlock`, `rage`, `sixseven` et `mamie` (les voix), `hit-sixseven`, `hit-rat`, `hit-mais`, `hit-epi`, `music-darkside`, `music-sax`.
 - Le game over accepte `over.mp3` **ou** `game-over.mp3`.
+- Nouveaux en v1.2 : `splat`, `plop`, `fart`, `colombinWarn`, `colombin`, `karcher`, `pince`, `badGuitar`, `trap`, `incident`, `choice`, `flies`, `woof`, `music-caca`.
+- Voix (sinon synthèse vocale) : `voice-casquette`, `voice-wesh`, `voice-jc`, `voice-mamie-oui`, `voice-mamie-non`, `voice-mamie-labas`, `voice-enceinte-oui`, `voice-enceinte-non`, `voice-enceinte-labas`.
 
 ## 13. Mode test (debug)
 
@@ -289,6 +318,7 @@ Le moteur est séparé de l'univers : tout ce qui est parisien est dans `src/the
 
 - « RATP », « RER », « Navigo » et « Île-de-France Mobilités » sont des marques. Le jeu n'utilise aucun logo officiel ; sur les stores, évitez ces noms dans le titre et l'icône, et présentez le jeu comme une parodie non officielle.
 - Toute la musique et tout le pixel art sont **originaux** (aucune ressource sous copyright).
+- Données du réseau et des couloirs : © les contributeurs d'OpenStreetMap (ODbL), Apur, projet UnderParis. Le crédit est dans Options : ne pas le retirer.
 - Les stores demandent une **politique de confidentialité** : le jeu ne collecte aucune donnée (réglages et records restent sur l'appareil).
 
 ---

@@ -61,6 +61,10 @@ const saxNote = (s, f, d, at, vol) => {
   s.noise(Math.min(d, .25), { f: f * 3, q: 3, vol: .012 * lvl, at, bus: s.musicIn });   // souffle
 };
 
+// Caca Wars : marche militaire ridicule (tuba, caisse claire, sifflet)
+const CACA = [['F1', ['F3', 'A3', 'C4'], ['C4', null, 'F4', null, 'A4', 'G4', 'F4', null]], ['C2', ['E3', 'G3', 'C4'], ['G4', null, 'E4', null, 'C4', null, 'G3', null]],
+              ['F1', ['F3', 'A3', 'C4'], ['A4', 'As4', 'C5', null, 'A4', null, 'F4', null]], ['C2', ['E3', 'G3', 'As3'], ['G4', 'F4', 'E4', 'D4', 'C4', null, null, null]]];
+
 export const TRACKS = {
   menu: { bpm: 150, play: (s, i, at, d) => musette(s, i, at, d, true) },
   corridor: { bpm: 176, play: (s, i, at, d) => { musette(s, i, at, d, Math.floor(i / 48) % 2 === 0); if (i % 6 === 0) HAT(s, at, .02); } },
@@ -123,5 +127,14 @@ export const TRACKS = {
     if (k === 0 || k === 4) B(s, N(k ? 'E2' : 'A2'), d * 3, at, .14);
     if (k === 2 || k === 6) s.noise(.06, { f: 2500, q: .7, vol: .025, at, bus: s.musicIn });   // balais
     if (k % 4 === 0) [N('A3'), N('C4'), N('E4')].forEach(f => S(s, f, d * 3.5, at, .012));
+  } }
+,
+  caca: { bpm: 120, play: (s, i, at, d) => {
+    const bar = Math.floor(i / 8) % CACA.length, k = i % 8, [bass, ch, lead] = CACA[bar];
+    if (k % 2 === 0) s.tone(N(bass) * (k % 4 ? 1.5 : 1), d * 1.2, { type: 'sawtooth', vol: .05, lp: 380, vib: [6, 4], at, bus: s.musicIn });   // tuba
+    if (k % 4 === 2) ch.forEach(n => P(s, N(n), d * .6, at, .012));
+    if (lead[k]) P(s, N(lead[k]), d * 1.4, at, .03);
+    if (k === 0 || k === 4) KICK(s, at, .18);
+    s.noise(.05, { f: 1900, q: .8, vol: k % 2 ? .02 : .05, at, bus: s.musicIn });
   } }
 };

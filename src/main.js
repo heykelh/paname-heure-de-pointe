@@ -15,11 +15,17 @@ import { F8, buildSprites, cssTiles, dither, makeBG, setPlayerLook } from './ren
 import { store } from './core/storage.js';
 import { buildMap, goBack, initScreens, show } from './ui/screens.js';
 import { addEnt, spawnKind } from './game/entities.js';
+import * as couloir from './game/couloir.js';
+import * as reseau from './data/network.js';
+import * as trajets from './data/trajets.js';
+import { input } from './input.js';
+import { mapDebug } from './ui/map.js';
 
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (game.state === 'play' && game.run) update(dt);
+  if (game.manual) { /* tests automatiques : dbg.update pilote le jeu */ }
+  else if (game.state === 'play' && game.run) update(dt);
   else if (game.state === 'menu' && game.phase && game.phase.kind === 0) { updateAmbient(dt); Snd.frame(dt, { crowd: .3 }); }
   render();
   requestAnimationFrame(loop);
@@ -47,4 +53,4 @@ if (!isNative && 'serviceWorker' in navigator && import.meta.env.PROD) {
 // Mode test : ouvrez le jeu avec ?debug à la fin de l'adresse pour manipuler l'état dans la console
 // (ex. game.run.ser = 100, game.phase.prog = game.phase.len pour sauter à la fin d'une phase)
 // ex. Snd.hit('zombie'), Snd.play('shiny'), dbg.spawn('shlagg_shiny', 180, 200), dbg.spawn('aura', 180, 400)
-if (new URLSearchParams(location.search).has('debug')) { window.game = game; window.Snd = Snd; window.dbg = { add: addEnt, spawn: (k, x, y) => spawnKind(k, x, y) }; }
+if (new URLSearchParams(location.search).has('debug')) { window.game = game; window.Snd = Snd; window.dbg = { add: addEnt, spawn: (k, x, y) => spawnKind(k, x, y), update, render, input, couloir, reseau, trajets, map: mapDebug }; }

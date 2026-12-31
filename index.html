@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0E1530">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Paname Heure de Pointe — survivez aux heures de pointe du RER parisien.">
+<meta name="description" content="Paname Heure de Pointe — survivez aux heures de pointe du métro et du RER parisiens.">
 <title>Paname Heure de Pointe</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -25,6 +25,7 @@
     <div class="ledge blocks"></div>
     <div class="menu stack">
       <button class="btn go" data-go="select" data-i18n="menu.play"></button>
+      <button class="btn" id="tutoBtn" data-i18n="menu.tuto"></button>
       <button class="btn" data-go="skins" data-i18n="menu.skins"></button>
       <button class="btn" data-go="people" data-i18n="menu.people"></button>
       <button class="btn" data-go="options" data-i18n="menu.options"></button>
@@ -44,6 +45,7 @@
     </div>
     <div class="warn" id="soundWarn"></div>
     <div class="box"><p><span class="y" data-i18n="opt.controls.t"></span><br><span data-i18n="opt.controls"></span></p></div>
+    <p class="credit" data-i18n="opt.credit"></p>
     <div class="foot"><button class="btn" data-go="title" data-i18n="common.back"></button></div>
   </section>
 
@@ -63,7 +65,15 @@
 
   <section class="screen" id="s-select">
     <div class="head page" style="padding-bottom:4px"><h2 id="selTitle"></h2><p id="selSub" class="sub"></p></div>
-    <svg id="map" viewBox="0 0 362 306" role="group" aria-label="RER A B C D E"></svg>
+    <div class="searchRow">
+      <input id="stSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-i18n-ph="sel.search" data-i18n-aria="sel.search">
+      <button class="mini" id="randBtn" data-i18n="sel.random"></button>
+      <div id="stResults" class="results" hidden></div>
+    </div>
+    <div class="mapBox">
+      <canvas id="map" tabindex="0" role="application" data-i18n-aria="sel.map"></canvas>
+      <div class="zoom"><button id="zIn" data-i18n-aria="sel.zoomIn">+</button><button id="zOut" data-i18n-aria="sel.zoomOut">−</button></div>
+    </div>
     <div class="tabs" id="lineTabs" role="group"></div>
     <p class="linename" id="lineName"></p>
     <div class="stlist" id="stList"></div>
@@ -91,6 +101,18 @@
     <div class="box"><h3 id="bnT"></h3><p id="bnP"></p><button class="btn go" id="bnGo" data-i18n="common.go"></button></div>
   </section>
 
+  <section class="screen overlay" id="s-choice">
+    <div class="box choiceBox">
+      <div class="chHead"><canvas id="chPortrait" width="64" height="80"></canvas><div><b id="chName"></b><p id="chQ"></p></div></div>
+      <div class="stack">
+        <button class="btn go" id="chYes"></button>
+        <button class="btn bad" id="chNo"></button>
+        <button class="btn" id="chThere"></button>
+      </div>
+      <p class="chHint" data-i18n="choice.hint"></p>
+    </div>
+  </section>
+
   <section class="screen overlay" id="s-pause">
     <div class="box"><h3 data-i18n="pause.title"></h3><p data-i18n="pause.text"></p>
       <div class="stack"><button class="btn go" id="resumeBtn" data-i18n="pause.resume"></button><button class="btn quiet" id="pauseMenu" data-i18n="pause.quit"></button></div></div>
@@ -100,6 +122,7 @@
     <div class="go-title">GAME<br>OVER</div>
     <h2 id="ovT"></h2>
     <p id="ovP"></p>
+    <div class="ovTitle"><small data-i18n="over.ttlLabel"></small><b id="ovTitle"></b><span id="ovWhy"></span></div>
     <p id="ovS" class="ovs"></p>
     <div class="box darkBox" id="darkBox" hidden><p data-i18n="dark.offerP"></p><button class="btn dark" id="darkBtn" data-i18n="dark.offer"></button></div>
     <div class="foot stack"><button class="btn go" id="retryBtn" data-i18n="over.retry"></button><button class="btn quiet" data-go="title" data-i18n="common.mainMenu"></button></div>

@@ -3,10 +3,10 @@
 //  pixel art : titre drôle, note, score, trajet, mode. Parfait pour
 //  Instagram, TikTok, WhatsApp… c'est le moteur viral du jeu.
 // ============================================================
-import { ST } from '../data/network.js';
+import { ST, lineName } from '../data/network.js';
 import { eventName, getLang, modeName, tr, trPair } from '../i18n/i18n.js';
-import { drawTiny, tinyWrap } from '../render/font.js';
-import { body, ENAMEL, faience, playerKey, SP } from '../render/sprites.js';
+import { drawTiny, tinyW, tinyWrap } from '../render/font.js';
+import { body, ENAMEL, faience, lineBadge, playerKey, SP } from '../render/sprites.js';
 import { crisp } from '../render/text.js';
 import THEME from '../theme/index.js';
 
@@ -44,6 +44,9 @@ export function drawShareCard(run) {
   drawTiny(g, tr('win.score'), 108, y0 + 8, '#BCBCBC');
   big(g, String(run.score), 108, y0 + 18, '#F8D878', 1, 'left');
   if (run.record) drawTiny(g, tr('win.record'), 108, y0 + 33, '#F878F8');
+  // lignes empruntées : pastilles (ronde = métro, carrée = RER) et noms si la place suffit
+  const ls = run.legs.map(l => l.line), n = Math.min(ls.length, 6); ls.slice(0, n).forEach((L, i) => lineBadge(g, L, 77 + i * 15, y0 + 51));
+  const lt = ls.map(lineName).join(' > '); if (tinyW(lt) < 166 - (87 + (n - 1) * 15)) drawTiny(g, lt, 88 + (n - 1) * 15, y0 + 49, '#F8F8F8');
   // titre drôle
   const [title, why] = trPair('ttl.' + run.titles.main.id, { n: run.titles.main.n });
   const tl = wrapChars(title, 20).slice(0, 3);

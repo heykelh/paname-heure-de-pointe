@@ -9,7 +9,9 @@ import { DARK_TITLES, GRADES, TITLES } from '../data/titles.js';
 export function newStats() {
   return { hits: 0, hitBy: {}, stolen: 0, donated: 0, seatsGiven: 0, frauds: 0, fines: 0, seats: 0, straps: 0,
            pigeons: 0, yeet: 0, shiny: 0, rolex: 0, zombies: 0, pq: 0, gel: 0, items: 0, minSer: 100, bestStreak: 0,
-           heroLost: 0, thieves: 0, ticketFound: false, saxTime: 0, seatsStolen: 0, calmed: false, coinsGot: 0, beggarsSeen: 0 };
+           heroLost: 0, thieves: 0, ticketFound: false, saxTime: 0, seatsStolen: 0, calmed: false, coinsGot: 0, beggarsSeen: 0,
+           cacas: 0, cacaDestroyed: 0, colombinSeen: 0, colombinDodged: 0, colombinSaved: 0, colombinHit: false,
+           incidents: 0, incidentTypes: {}, refused: 0, redirected: 0, trapped: 0, seatsGivenE: 0 };
 }
 export function newDarkStats() {
   return { victims: 0, stolen: 0, pigeons: 0, rats: 0, beggars: 0, mamies: 0, ctrls: 0, maxMal: 0, police: 0, escaped: 0, arrested: false };
@@ -19,7 +21,7 @@ export function newDarkStats() {
 export function computeScore(run) {
   const s = run.st, M = MODES[run.mode] || MODES.navigo;
   const raw = Math.round(run.ser) * 10 + run.coins * 20 + run.hero * 150 - s.hits * 30 + s.yeet * 50 + s.shiny * 500 + s.rolex * 200
-            + s.bestStreak * 4 + s.thieves * 150;
+            + s.bestStreak * 4 + s.thieves * 150 + s.cacaDestroyed * 30 + s.colombinDodged * 150 - s.cacas * 20;
   return Math.max(0, Math.round(raw * M.scoreMul));
 }
 // Score DarkSide : la méchanceté rapporte (c'est un jeu, hein)

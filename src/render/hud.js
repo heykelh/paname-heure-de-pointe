@@ -10,10 +10,10 @@
 import { CFG } from '../config.js';
 import { ctx } from '../core/canvas.js';
 import { game } from '../core/state.js';
-import { DSHORT, LINES, ST } from '../data/network.js';
+import { ST, dirShort, lineName } from '../data/network.js';
 import { modeName, tr } from '../i18n/i18n.js';
 import { drawSmall, drawTiny, smallWrap, tinyW } from './font.js';
-import { body, drawEnt, ENAMEL, playerKey, SP } from './sprites.js';
+import { body, drawEnt, ENAMEL, lineBadge, playerKey, SP } from './sprites.js';
 import { crisp, txt } from './text.js';
 
 export const HUD_PX = 36;
@@ -66,6 +66,8 @@ function effects(x, y, pl, run, t) {
   if (pl.pardon > 0) list.push([SP.handsMini, pl.pardon / CFG.pardon.duration, '#F8D878', pl.pardon]);
   if (pl.aura > 0) list.push([SP.bubbleMini, pl.aura / CFG.aura.duration, '#7FE0F8', pl.aura]);
   if (pl.boost > 0) list.push([SP.leaf, pl.boost / CFG.leaf.duration, '#58D854', pl.boost]);
+  if (pl.karcher > 0) list.push([SP.karcher, pl.karcher / CFG.caca.karcher, '#7FE0F8', pl.karcher]);
+  if (pl.pince > 0) list.push([SP.pince, pl.pince / CFG.caca.pince, '#D8A060', pl.pince]);
   if (pl.weapon) list.push([pl.weapon.type === 'baguette' ? SP.baguette : SP.parapluie, pl.weapon.t / CFG.weapon.duration, '#F8A050', pl.weapon.t]);
   if (pl.frenzy > 0) list.push([null, pl.frenzy / CFG.dark.frenzy, '#F83878', pl.frenzy]);
   if (run.ticket && list.length < 2) list.push([SP.ticket, 1, '#8C4FBF', 99]);
@@ -83,10 +85,10 @@ function effects(x, y, pl, run, t) {
 /* ---------- Carte de notification ---------- */
 function objective() {
   const P = game.phase, run = game.run, leg = run.legs[run.leg];
-  const lineTxt = 'RER ' + leg.line + ' > ' + DSHORT[LINES[leg.line].dir[leg.dir]];
-  if (run.darkOn) return [tr('hud.darkGoal'), P.kind === 2 ? tr('hud.next', { s: P.nextStop || '' }) : ST[run.to].n];
-  if (P.kind === 1) return P.gatePassed === false ? [tr('hud.gates'), lineTxt] : [tr('hud.goQuai', { d: DSHORT[LINES[leg.line].dir[leg.dir]] }), lineTxt];
-  if (P.kind === 2) return [P.station ? P.station : tr('hud.next', { s: P.nextStop || '' }), lineTxt];
+  const lineTxt = lineName(leg.line) + ' > ' + dirShort(leg);
+  if (run.darkOn) return [tr('hud.darkGoal'), P.kind === 2 ? tr('hud.next', { s: P.nextStop || '' }) : ST[run.to].n];   // le lieu en titre, la ligne dessous : tout tient dans la carte
+  if (P.kind === 1) return P.gatePassed === false ? [tr('hud.gates'), lineTxt] : [tr('plaque.quai') + ' ' + dirShort(leg), lineTxt];
+  if (P.kind === 2) return [P.station || P.nextStop || '', (P.station ? '' : tr('hud.nextT') + ' ') + lineTxt];
   return [tr('hud.goExit', { s: '' }).trim(), ST[run.to].n];
 }
 // Portrait « de la tête aux épaules » : le haut du sprite, agrandi ×2
@@ -95,7 +97,7 @@ const bustG = bustCv.getContext('2d');
 function bust(e, t, x, y) {
   bustG.clearRect(0, 0, 13, 14);
   if (e === 'player') bustG.drawImage(body(playerKey(t), undefined, 0), 0, 1);
-  else if (e.type === 'enfant' || e.type === 'rat' || e.type === 'pigeon' || e.type === 'epi') drawEnt(bustG, e, t, 6, e.type === 'enfant' ? 9 : 8);
+  else if (['enfant', 'rat', 'pigeon', 'epi', 'chien', 'bombardier', 'caca', 'crotte', 'fiente'].includes(e.type)) drawEnt(bustG, e, t, 6, e.type === 'enfant' ? 9 : 8);
   else drawEnt(bustG, e, t, 6, 13);
   ctx.drawImage(bustCv, x, y, 26, 28);
 }
@@ -141,6 +143,11 @@ function icon(name, x, y, t) {
     case 'parapluie': return draw(SP.parapluie);
     case 'baguette': return draw(SP.baguette);
     case 'ticketItem': return draw(SP.ticket);
+    case 'caca': return draw(SP.poop);
+    case 'colombin': return ctx.drawImage(SP.poopFace, Math.round(x - 11), Math.round(y - 12), 22, 22);
+    case 'karcher': return draw(SP.karcher);
+    case 'pince': return draw(SP.pince);
+    case 'incident': { const c = Math.floor(t * 4) % 2 ? '#F83800' : '#F8D878'; ctx.fillStyle = '#000'; ctx.fillRect(x - 9, y - 9, 18, 18); ctx.fillStyle = c; ctx.fillRect(x - 8, y - 8, 16, 16); drawSmall(ctx, '!', x, y - 3, '#000000', 'center', null); return; }
     case 'sax': ctx.fillStyle = '#F8B800'; ctx.fillRect(x - 2, y - 10, 3, 14); ctx.fillRect(x - 6, y + 2, 7, 3); ctx.fillRect(x - 8, y - 1, 3, 5); ctx.fillStyle = '#000'; ctx.fillRect(x - 1, y - 7, 1, 1); ctx.fillRect(x - 1, y - 4, 1, 1); ctx.fillRect(x - 1, y - 1, 1, 1);
       ctx.fillStyle = '#F8D878'; ctx.fillRect(x + 5, y - 11 + Math.floor(t * 4) % 2, 1, 4); return;
     case 'rage': { const c = Math.floor(t * 8) % 2 ? '#F83878' : '#F8F8F8'; ctx.fillStyle = c; ctx.fillRect(x - 6, y - 6, 3, 8); ctx.fillRect(x + 3, y - 6, 3, 8); ctx.fillRect(x - 1, y - 9, 2, 6); ctx.fillRect(x - 6, y + 5, 12, 2); return; }
@@ -167,8 +174,7 @@ export function drawHUD(dt, t) {
   ctx.drawImage(SP.coin[0], 2, 15); txt(String(Math.min(999, run.coins)).padStart(3, '0'), 10, 14);
   ctx.drawImage(SP.hstar, 36, 14); txt(String(Math.min(99, run.hero)).padStart(2, '0'), 45, 14);
   const L = run.legs[run.leg].line;
-  ctx.fillStyle = '#F8F8F8'; ctx.fillRect(65, 13, 11, 11); ctx.fillStyle = LINES[L].c; ctx.fillRect(66, 14, 9, 9);
-  drawTiny(ctx, L, 71, 16, LINES[L].ink, 'center', null);
+  lineBadge(ctx, L, 70, 18);   // ronde pour le métro, carrée pour le RER
   // ligne 3 : chrono du wagon (ou phase) + effets actifs, sinon le mode
   if (P.kind === 2) txt(String(Math.max(0, Math.ceil(P.timer))).padStart(2, '0'), 2, 26, P.timer < 6 ? '#F2C230' : '#F8F8F8');
   else ctx.drawImage(crisp('P' + P.kind, '#8C9AC8'), 2, 26);

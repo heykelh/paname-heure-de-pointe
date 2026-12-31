@@ -12,7 +12,11 @@ import { MODE_ORDER } from '../data/modes.js';
 import { PLAYER_SKINS, PLAYER_TONES, skinById } from '../data/skins.js';
 import { store } from '../core/storage.js';
 import { startDark } from '../game/dark.js';
-import { LINES, LINE_ST, ST, computeLegs, linesOf } from '../data/network.js';
+import { resolveChoice } from '../game/choice.js';
+import { startTuto } from '../game/tuto.js';
+import { LINES, LINE_ORDER, LINE_ST, ST, computeLegs, dirName, isMetro, lineName, linesOf, nearOf, termini } from '../data/network.js';
+import { isReal } from '../data/trajets.js';
+import { centerOn, fit, fitAll, initMap, setMap, zoom } from './map.js';
 import { newRun, pause, resume, rollEvent, startPlaying, toTitle } from '../game/run.js';
 import { bestOf, isUnlocked } from '../game/stats.js';
 import { LANGS, applyDom, charFx, charName, getLang, modeName, setLang, tr, trPair } from '../i18n/i18n.js';
@@ -21,7 +25,7 @@ import { KIND, NEG_SKINS, PLAYER_LOOK, SKINNED, SKINS, body, drawEnt, setPlayerL
 import THEME from '../theme/index.js';
 import { shareCardBlob } from './share.js';
 
-const SCREENS = ['title', 'options', 'people', 'skins', 'select', 'diff', 'gen', 'banner', 'pause', 'over', 'win'];
+const SCREENS = ['title', 'options', 'people', 'skins', 'select', 'diff', 'gen', 'banner', 'choice', 'pause', 'over', 'win'];
 let current = 'title';
 export function show(name) {
   current = name;
@@ -46,7 +50,8 @@ let peopleBuilt = false;
 function buildPeople() {
   if (peopleBuilt) return; peopleBuilt = true;
   const list = $('#peopleList'); list.innerHTML = '';
-  const params = k => ({ dmg: T[k].dmg, fine: CFG.fine, leaf: CFG.leaf.duration, pardon: CFG.pardon.duration, aura: CFG.aura.duration, gel: CFG.gel.heal, pq: CFG.bonus.pq });
+  const params = k => ({ dmg: T[k].dmg, fine: CFG.fine, leaf: CFG.leaf.duration, pardon: CFG.pardon.duration, aura: CFG.aura.duration, gel: CFG.gel.heal, pq: CFG.bonus.pq,
+                         trap: CFG.trap.dmg, karcher: CFG.caca.karcher, pince: CFG.caca.pince });
   BESTIARY.forEach(([title, keys]) => {
     const h = document.createElement('h3'); h.textContent = tr(title); list.appendChild(h);
     keys.forEach((k, i) => {
@@ -98,69 +103,92 @@ function buildSkins() {
 }
 
 /* ---------- Plan & choix des stations ---------- */
-const MAPPOS = THEME.map.pos;
 function pickStation(id) {
   const sel = game.sel;
   if (sel.step === 'to' && id === sel.from) return;
   Snd.init(); Snd.play('tap'); sel.pending = id;
+  hideResults(); centerOn(id); setMap(sel.step === 'from' ? { from: id } : { to: id });
   $('#confirmQ').textContent = tr(sel.step === 'from' ? 'sel.askFrom' : 'sel.askTo', { s: ST[id].n });
   $('#confirm').classList.add('on'); $('#yesBtn').focus();
 }
+// Pastille de ligne : ronde pour le métro, carrée pour le RER
+const badgeCls = L => 'badge ' + (isMetro(L) ? 'metro' : 'rer') + (L.length > 2 ? ' bis' : '');
+const badge = (L, cls = '') => { const i = document.createElement('i'); i.className = badgeCls(L) + ' ' + cls; i.textContent = L; i.title = lineName(L); i.setAttribute('role', 'img'); i.setAttribute('aria-label', lineName(L)); i.style.background = LINES[L].c; i.style.color = LINES[L].ink; return i; };
 export function buildMap() {
-  const svg = $('#map'), NS = 'http://www.w3.org/2000/svg';
-  svg.innerHTML = ''; svg.setAttribute('viewBox', THEME.map.viewBox);
-  Object.entries(LINE_ST).forEach(([L, list]) => {
-    const pl = document.createElementNS(NS, 'polyline');
-    pl.setAttribute('points', list.map(id => MAPPOS[id].join(',')).join(' '));
-    Object.entries({ fill: 'none', stroke: LINES[L].c, 'stroke-width': 5, 'stroke-linejoin': 'miter', 'stroke-linecap': 'square' }).forEach(([k, v]) => pl.setAttribute(k, v));
-    svg.appendChild(pl);
-  });
-  Object.keys(ST).forEach(id => {
-    const [x, y] = MAPPOS[id], hub = linesOf(id).length > 1;
-    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'st'); g.setAttribute('aria-label', ST[id].n); g.dataset.id = id;
-    const sq = document.createElementNS(NS, 'rect'), sz = hub ? 10 : 7;
-    sq.setAttribute('x', x - sz / 2); sq.setAttribute('y', y - sz / 2); sq.setAttribute('width', sz); sq.setAttribute('height', sz);
-    const hit = document.createElementNS(NS, 'circle'); hit.setAttribute('cx', x); hit.setAttribute('cy', y); hit.setAttribute('r', 11); hit.setAttribute('class', 'hit');
-    g.append(hit, sq); svg.appendChild(g);
-    g.addEventListener('click', () => pickStation(id));
-  });
+  initMap($('#map'), pickStation);
   const tabs = $('#lineTabs'); tabs.innerHTML = '';
-  Object.keys(LINE_ST).forEach(L => {
-    const b = document.createElement('button'); b.className = 'tab badge'; b.textContent = L; b.setAttribute('aria-label', 'RER ' + L);
-    b.style.background = LINES[L].c; b.style.color = LINES[L].ink;
-    b.addEventListener('click', () => { Snd.play('tap'); game.selLine = L; buildList(); });
-    tabs.appendChild(b);
+  const all = document.createElement('button'); all.className = 'tab all'; all.dataset.line = ''; all.dataset.i18n = 'sel.all'; all.textContent = tr('sel.all');
+  tabs.appendChild(all);
+  LINE_ORDER.forEach(L => {
+    const b = document.createElement('button'); b.className = 'tab ' + badgeCls(L); b.dataset.line = L; b.textContent = L; b.setAttribute('aria-label', lineName(L));
+    b.style.background = LINES[L].c; b.style.color = LINES[L].ink; tabs.appendChild(b);
+  });
+  tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { Snd.play('tap'); chooseLine(b.dataset.line || null); }));
+}
+// Filtre par ligne : null = toutes les lignes
+function chooseLine(L) { game.selLine = L; buildList(); setMap({ line: L }); if (L) fit(LINE_ST[L]); else fitAll(); }
+// Bouton d'une station (liste de la ligne, résultats de recherche)
+function stButton(id, L) {
+  const sel = game.sel, b = document.createElement('button'); b.className = 'stbtn'; b.style.setProperty('--lc', LINES[L || linesOf(id)[0]].c);
+  if (id === sel.from || id === sel.to) b.classList.add('sel');
+  if (sel.step === 'to' && id === sel.from) b.disabled = true;
+  const name = document.createElement('span'); name.textContent = ST[id].n; b.appendChild(name);
+  const cx = document.createElement('span'); cx.className = 'cx';
+  linesOf(id).filter(o => o !== L).forEach(o => cx.appendChild(badge(o, 'mini')));
+  if (L) nearOf(id).flatMap(linesOf).filter((o, i, all) => o !== L && !linesOf(id).includes(o) && all.indexOf(o) === i).forEach(o => cx.appendChild(badge(o, 'mini')));   // reliées à pied
+  b.appendChild(cx);
+  b.addEventListener('click', () => pickStation(id));
+  return b;
+}
+function buildList() {
+  const L = game.selLine, ul = $('#stList'); ul.innerHTML = '';
+  document.querySelectorAll('#lineTabs .tab').forEach(t => t.setAttribute('aria-pressed', (t.dataset.line || null) === L));
+  $('#lineName').textContent = L ? tr('sel.lineIs', { l: lineName(L), t: termini(L).join(' <> ') }) : tr('sel.allHint', { n: Object.keys(LINES).length });
+  if (!L) return;
+  // le parcours principal, puis les stations propres aux autres branches ou à l'autre sens
+  const done = new Set();
+  LINES[L].courses.forEach((co, i) => {
+    const fresh = co.filter(id => !done.has(id)); if (!fresh.length) return;
+    if (i) { const h = document.createElement('p'); h.className = 'branch'; h.textContent = tr('sel.branch', { s: ST[fresh.length === 1 ? co[co.length - 1] : [co[0], co[co.length - 1]].find(e => fresh.includes(e)) || co[co.length - 1]].n }); ul.appendChild(h); }
+    fresh.forEach(id => { done.add(id); ul.appendChild(stButton(id, L)); });
   });
 }
-const badge = (L, cls = '') => { const i = document.createElement('i'); i.className = 'badge ' + cls; i.textContent = L; i.style.background = LINES[L] ? LINES[L].c : ''; i.style.color = LINES[L] ? LINES[L].ink : ''; return i; };
-function buildList() {
-  const sel = game.sel, L = game.selLine;
-  document.querySelectorAll('#lineTabs .tab').forEach(t => t.setAttribute('aria-pressed', t.textContent === L));
-  const ul = $('#stList'); ul.innerHTML = '';
-  $('#lineName').textContent = tr('sel.line', { l: L, a: LINES[L].dir['-1'], b: LINES[L].dir['1'] });
-  LINE_ST[L].forEach(id => {
-    const b = document.createElement('button'); b.className = 'stbtn'; b.style.setProperty('--lc', LINES[L].c);
-    if (id === sel.from || id === sel.to) b.classList.add('sel');
-    if (sel.step === 'to' && id === sel.from) b.disabled = true;
-    const name = document.createElement('span'); name.textContent = ST[id].n; b.appendChild(name);
-    const cx = document.createElement('span'); cx.className = 'cx';
-    linesOf(id).filter(o => o !== L).forEach(o => cx.appendChild(badge(o, 'mini')));
-    b.appendChild(cx);
-    b.addEventListener('click', () => pickStation(id));
-    ul.appendChild(b);
-  });
+/* Recherche par nom, sans tenir compte des accents ni des tirets */
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+let INDEX = null;
+export function searchStations(q) {
+  INDEX = INDEX || Object.keys(ST).map(id => [id, plain(ST[id].n)]);
+  const k = plain(q); if (!k) return [];
+  return INDEX.map(([id, n]) => [id, n.startsWith(k) ? 0 : n.includes(' ' + k) ? 1 : n.includes(k) ? 2 : 9, n.length]).filter(r => r[1] < 9).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, 12).map(r => r[0]);
+}
+function hideResults() { $('#stResults').hidden = true; }
+function showResults() {
+  const q = $('#stSearch').value, box = $('#stResults'); box.innerHTML = '';
+  if (!plain(q)) return hideResults();
+  const r = searchStations(q); box.hidden = false;
+  if (!r.length) { const p = document.createElement('p'); p.textContent = tr('sel.none', { q }); box.appendChild(p); }
+  r.forEach(id => box.appendChild(stButton(id)));
+}
+// Trajet au hasard : ni trop court, ni interminable
+export function randomTrip() {
+  const ids = Object.keys(ST), any = () => ids[Math.floor(Math.random() * ids.length)];
+  for (let i = 0; i < 60; i++) {
+    const a = any(), b = any(); if (a === b || nearOf(a).includes(b)) continue;
+    const legs = computeLegs(a, b), n = legs.reduce((s, l) => s + l.stops, 0);
+    if (legs.length && legs.length <= 3 && n >= 3 && n <= 22) return [a, b];
+  }
+  return ['nation', 'chatelet'];
 }
 function refreshMap() {
   const sel = game.sel;
-  document.querySelectorAll('#map .st').forEach(g => {
-    g.classList.toggle('sel', g.dataset.id === sel.from || g.dataset.id === sel.to);
-    g.classList.toggle('off', sel.step === 'to' && g.dataset.id === sel.from);
-  });
   $('#selTitle').textContent = tr(sel.step === 'from' ? 'sel.from' : 'sel.to');
   $('#selSub').textContent = sel.from ? tr('sel.fromIs', { s: ST[sel.from].n }) : tr('sel.hint');
-  buildList();
+  buildList(); setMap({ from: sel.from, to: sel.to, line: game.selLine });
 }
-function openSelect() { game.sel = { step: 'from', from: null, to: null, pending: null }; $('#confirm').classList.remove('on'); refreshMap(); show('select'); }
+function openSelect() {
+  game.sel = { step: 'from', from: null, to: null, pending: null }; $('#confirm').classList.remove('on'); $('#stSearch').value = ''; hideResults();
+  refreshMap(); show('select'); $('#s-select').scrollTop = 0; if (game.selLine) fit(LINE_ST[game.selLine]); else fitAll();
+}
 
 /* ---------- Choix du mode (4 galères) ---------- */
 function buildModes() {
@@ -190,8 +218,12 @@ function buildItin() {
     d.querySelector('span').textContent = main; d.querySelector('small').textContent = sub; l.appendChild(d); ul.appendChild(l);
   };
   legs.forEach((L, i) => {
-    if (i > 0) li(null, tr('itin.corr', { s: ST[L.from].n }), tr('itin.corrSub', { a: legs[i - 1].line, b: L.line }));
-    li(L.line, ST[L.from].n + ' > ' + ST[L.to].n, tr('itin.dir', { d: LINES[L.line].dir[L.dir], n: L.stops }));
+    if (i > 0) {
+      const t = L.corr, a = lineName(legs[i - 1].line), b = lineName(L.line), quai = t.f === 'meme_quai';
+      const txt = quai ? tr('itin.quai') : tr(t.m >= 350 ? 'itin.m3' : t.m >= 120 ? 'itin.m2' : 'itin.m1', { m: t.m }) + ' ' + tr(isReal(t) ? 'geo.real' : 'geo.approx') + '.';
+      li(null, tr('itin.corr', { s: ST[L.from].n }), (a === b ? tr('itin.branch', { l: a, d: dirName(L) }) : a + ' > ' + b + '. ') + txt);
+    }
+    li(L.line, ST[L.from].n + ' > ' + ST[L.to].n, lineName(L.line) + '. ' + tr('itin.dir', { d: dirName(L), n: L.stops }));
   });
   li(null, tr('itin.exit', { s: ST[game.sel.to].n }), tr(game.mode === 'sans' ? 'itin.exitSans' : 'itin.exitNavigo'));
   const [en, el] = trPair('event.' + game.nextEvent);
@@ -227,6 +259,9 @@ export function showWin(run) {
     if (run.st.thieves) rows.push([tr('win.thieves'), run.st.thieves]);
     if (run.st.heroLost) rows.push([tr('win.heroLost'), '-' + run.st.heroLost]);
     if (run.st.ticketFound) rows.push([tr('win.ticket'), tr('win.ticketV')]);
+    if (run.st.incidents) rows.push([tr('win.incidents'), run.st.incidents]);
+    if (run.st.refused) rows.push([tr('win.refused'), run.st.refused]);
+    if (run.mode === 'caca') rows.push([tr('win.cacas'), run.st.cacas]);
   }
   const dl = $('#wStats'); dl.innerHTML = '';
   rows.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; dl.append(dt, dd); });
@@ -247,6 +282,7 @@ async function shareRun() {
 
 // Bouton retour Android : remonte d'un écran
 export function goBack() {
+  if (game.state === 'choice') return;   // il faut répondre à la dame !
   if (game.state === 'play') return pause();
   if (game.state === 'pause') return resume();
   const back = { options: 'title', people: 'title', skins: 'title', select: 'title', diff: 'select', gen: 'diff', over: 'title', win: 'title' }[current];
@@ -255,7 +291,7 @@ export function goBack() {
   else if (current === 'title') quitApp();
 }
 
-function relabel() { applyDom(); peopleBuilt = false; if (current === 'people') buildPeople(); if (current === 'skins') buildSkins(); if (current === 'diff') buildModes(); refreshMap(); syncOpts(); }
+function relabel() { applyDom(); peopleBuilt = false; if (current === 'people') buildPeople(); if (current === 'skins') buildSkins(); if (current === 'diff') buildModes(); document.querySelectorAll('#lineTabs .tab[data-line]').forEach(b => { if (b.dataset.line) b.setAttribute('aria-label', lineName(b.dataset.line)); }); refreshMap(); syncOpts(); }
 
 /* ---------- Branchement des boutons ---------- */
 export function initScreens() {
@@ -282,10 +318,15 @@ export function initScreens() {
   $('#yesBtn').addEventListener('click', () => {
     Snd.play('select'); $('#confirm').classList.remove('on');
     const sel = game.sel;
-    if (sel.step === 'from') { sel.from = sel.pending; sel.step = 'to'; refreshMap(); }
+    $('#stSearch').value = '';
+    if (sel.step === 'from') { sel.from = sel.pending; sel.step = 'to'; refreshMap(); $('#s-select').scrollTop = 0; if (!game.selLine) fitAll(); }
     else { sel.to = sel.pending; refreshMap(); openModes(); }
   });
-  $('#noBtn').addEventListener('click', () => { Snd.play('tap'); $('#confirm').classList.remove('on'); game.sel.pending = null; });
+  $('#noBtn').addEventListener('click', () => { Snd.play('tap'); $('#confirm').classList.remove('on'); game.sel.pending = null; setMap({ from: game.sel.from, to: null }); });
+  $('#stSearch').addEventListener('input', showResults); $('#stSearch').addEventListener('focus', showResults);
+  $('#stSearch').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { const r = searchStations(e.target.value)[0]; if (r) { e.target.blur(); pickStation(r); } } if (e.key === 'Escape') hideResults(); });
+  $('#zIn').addEventListener('click', () => zoom(1.5)); $('#zOut').addEventListener('click', () => zoom(1 / 1.5));
+  $('#randBtn').addEventListener('click', () => { Snd.init(); Snd.play('select'); const [a, b] = randomTrip(); Object.assign(game.sel, { step: 'to', from: a, to: b, pending: null }); $('#confirm').classList.remove('on'); hideResults(); openModes(); });
   $('#startRun').addEventListener('click', () => { Snd.init(); newRun(); });
   $('#genBack').addEventListener('click', () => { Snd.play('tap'); openModes(); });
   $('#bnGo').addEventListener('click', () => {
@@ -295,6 +336,12 @@ export function initScreens() {
   });
   $('#retryBtn').addEventListener('click', () => { Snd.play('tap'); newRun(); });
   $('#darkBtn').addEventListener('click', () => { Snd.init(); startDark(); });   // péter un câble : mode DarkSide
+  // « Vous me laissez votre place ? » : les 3 réponses
+  $('#chYes').addEventListener('click', () => resolveChoice('yes'));
+  $('#chNo').addEventListener('click', () => resolveChoice('no'));
+  $('#chThere').addEventListener('click', () => resolveChoice('there'));
+  $('#tutoBtn').addEventListener('click', () => { Snd.init(); Snd.play('select'); startTuto(); });
+  if (!store.get('tutoDone', false)) $('#tutoBtn').classList.add('go');   // nouveau joueur : le tutoriel est mis en avant
   $('#againBtn').addEventListener('click', () => { Snd.play('tap'); newRun(); });
   $('#shareBtn').addEventListener('click', shareRun);
   $('#pauseBtn').addEventListener('click', () => pause());

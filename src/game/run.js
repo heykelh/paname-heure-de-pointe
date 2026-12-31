@@ -11,7 +11,8 @@ import { $, clamp, H, pick, rnd } from '../core/utils.js';
 import { WAVE } from '../data/characters.js';
 import { EVENTS } from '../data/events.js';
 import { MODES } from '../data/modes.js';
-import { LINES, ST, computeLegs } from '../data/network.js';
+import { ST, computeLegs, dirName, lineName, specialite } from '../data/network.js';
+import { isReal } from '../data/trajets.js';
 import { fmt, tr, trPair } from '../i18n/i18n.js';
 import { input } from '../input.js';
 import { haptic } from '../platform/native.js';
@@ -21,6 +22,9 @@ import { buildGates } from './gates.js';
 import { clearNotes, notify } from './notify.js';
 import { bestOf, checkUnlocks, computeDarkScore, computeScore, darkTitlesFor, gradeOf, newStats, saveBest, titlesFor } from './stats.js';
 import { buildWagon } from './wagon.js';
+import { corridorIncident } from './incidents.js';
+import { U0, buildGeo, installGeo } from './couloir.js';
+import { tutoPhase } from './tuto.js';
 import THEME from '../theme/index.js';
 
 // Événement du jour : tiré au hasard (pondéré), jamais deux fois de suite le même
@@ -41,9 +45,10 @@ export function newRun() {
   const h = 7 + Math.floor(Math.random() * 2), m = String(Math.floor(Math.random() * 60)).padStart(2, '0');
   const stories = tr('story'), story = stories[Math.floor(Math.random() * stories.length)];
   const [en, el] = trPair('event.' + event);
-  const text = fmt(story, { t: tr('story.time', { h, m }), from: ST[s.from].n, to: ST[s.to].n }) + '\n\n' + tr('gen.event', { e: en }) + ' — ' + el;
+  let text = fmt(story, { t: tr('story.time', { h, m }), from: ST[s.from].n, to: ST[s.to].n }) + '\n\n' + tr('gen.event', { e: en }) + ' — ' + el;
+  if (mode === 'tuto') text = tr('tuto.story');
   Snd.play('chime');
-  banner(tr('story.title'), text, () => startPhase(1));
+  banner(mode === 'tuto' ? tr('tuto.title') : tr('story.title'), text, () => startPhase(1));
 }
 export function mkPlayer(x, y) { return { x, y, vx: 0, vy: 0, r: CFG.player.radius, inv: 0, boost: 0, pardon: 0, aura: 0, frenzy: 0, weapon: null, seat: null, face: 1 }; }
 
@@ -56,8 +61,27 @@ export function startPhase(n) {
     finish: null, scroll: 0, shake: 0, beggar: false, esc: false, pl: mkPlayer(180, n === 2 ? 600 : 590), noted: {} };
   const P = game.phase;
   // La station du couloir (départ, correspondance ou sortie) change la foule : voir theme/paname.js → stations
-  P.station = n === 1 ? leg.from : n === 3 ? run.to : null;
+  // (une station de métro reliée à une gare RER reprend la spécialité de la gare : voir specialite)
+  P.station = n === 1 ? specialite(leg.from) : n === 3 ? specialite(run.to) : null;
   P.wave = phaseWave();
+  if (M.tuto) {   // tutoriel : pas de tourniquets, on part du quai d'un train
+    if (n === 1) { P.decos.push({ kind: 'train', y: 580, line: leg.line }); P.pl.y = 545; }
+    if (n === 2) buildWagon(leg);
+    tutoPhase(P);
+    Snd.music(n === 2 ? 'wagon' : 'corridor'); Snd.ambience(n === 2 ? 'wagon' : 'corridor');
+    banner(tr('tuto.title'), n === 1 ? tr('tuto.s0') : tr('tuto.s6'));
+    return;
+  }
+  // Trains supprimés (agression conducteur au trajet précédent) : le couloir suivant est bondé
+  if (n !== 2 && run.cancelled) { run.cancelled = false; P.len *= 1.2; P.crowdMul = CFG.incident.crowd; }
+  if (n === 1) corridorIncident(P);
+  // Correspondance : le vrai couloir, de quai à quai (la longueur garde les allongements ci-dessus)
+  if (n === 1 && corr) {
+    const quai = leg.corr.f === 'meme_quai';
+    installGeo(P, buildGeo(leg.corr, quai ? 1 : P.len / CFG.phase1Length, run.mode === 'greve'));
+    if (P.incidentLater) { if (quai) P.incidentLater = null; else P.incidentLater.at = P.len * rnd(.1, .3); }
+    P.pl = mkPlayer(180, U0); P.coinT = .3; P.itemT = 4;
+  }
   if (n === 1 && !corr) { // on entre dans la gare : les tourniquets
     buildGates(520, M.jump);
     P.decos.push({ kind: 'acces', y: 560 });
@@ -66,12 +90,14 @@ export function startPhase(n) {
   if (n === 3) { P.decos.push({ kind: 'train', y: 580 }); P.pl.y = 545; } // on descend du train
   if (n === 2) buildWagon(leg);
 
-  const dir = LINES[leg.line].dir[leg.dir];
+  const dir = dirName(leg), line = lineName(leg.line);
   let title, text;
   if (n === 1) {
     title = corr ? tr('ph1.corrTitle', { s: ST[leg.from].n }) : tr('ph1.title');
-    text = (corr ? tr('ph1.corrText', { l: leg.line, d: dir }) + tr(leg.from === THEME.network.megaHub ? 'ph1.chatelet' : 'ph1.signs') : tr('ph1.text', { d: dir }))
-         + tr('ph1.core') + (M.jump ? tr('ph1.sans') : '') + (run.mode === 'greve' ? tr('ph1.greve') : '') + (run.mode === 'pandemie' ? tr('ph1.pandemie') : '');
+    const t = leg.corr;
+    text = (corr ? tr('ph1.corrText', { l: line, d: dir }) + (t.f === 'meme_quai' ? tr('ph1.quai') : tr('ph1.metres', { m: t.m }) + tr(isReal(t) ? 'geo.real' : 'geo.approx') + '. ' + tr(specialite(leg.from) === THEME.network.megaHub ? 'ph1.chatelet' : 'ph1.signs'))
+                 : tr('ph1.textL', { l: line, d: dir }))
+         + tr('ph1.core') + (M.jump ? tr('ph1.sans') : '') + (run.mode === 'greve' ? tr('ph1.greve') : '') + (run.mode === 'pandemie' ? tr('ph1.pandemie') : '') + (run.mode === 'caca' ? tr('ph1.caca') : '');
   } else if (n === 2) {
     title = tr('ph2.title'); text = tr('ph2.text', { n: leg.stops });
   } else {
@@ -100,7 +126,7 @@ export function startPlaying() {
     notify(t, sub, { icon: 'ticket', col: 'gold' });
   }
   // Spécialité de la station (Châtelet, Gare du Nord…)
-  if (P.station && !P.stationShown && THEME.stations && THEME.stations[P.station]) {
+  if (P.station && !P.stationShown && run.mode !== 'tuto' && THEME.stations && THEME.stations[P.station]) {
     P.stationShown = true;
     const [t, sub] = trPair('station.' + P.station);
     notify(t, sub, { icon: 'station', col: 'gold' });
@@ -122,10 +148,15 @@ export function gameOver(why) {
   const run = game.run;
   game.state = 'over'; Snd.play('over'); Snd.ambience('none'); haptic('error');
   if (why === 'fine') { $('#ovT').textContent = tr('over.fine'); $('#ovP').textContent = tr('over.fineP', { fine: CFG.fine }); }
+  else if (why === 'colombin') { $('#ovT').textContent = trPair('n.colombin')[0]; $('#ovP').textContent = trPair('n.colombin')[1]; }
   else { $('#ovT').textContent = tr('over.ser'); $('#ovP').textContent = tr('over.serP', { a: ST[run.from].n, b: ST[run.to].n }); }
   $('#ovS').textContent = tr('over.stats', { h: run.st.hits, c: run.coins, r: run.hero });
   // Sérénité à zéro : on propose de péter un câble (mode DarkSide), une fois par course
-  const offer = why !== 'fine' && !run.darkUsed;
+  // Le titre de la honte
+  const s = run.st, id = why === 'colombin' ? 'colombin' : why === 'fine' ? 'fine' : s.cacas >= 5 ? 'caca' : (s.hitBy.jeanceles || 0) >= 2 ? 'jc' : 'd' + (1 + Math.floor(Math.random() * 4));
+  const [ot, ow] = trPair('ottl.' + id, { n: s.cacas });
+  $('#ovTitle').textContent = ot; $('#ovWhy').textContent = ow;
+  const offer = why !== 'fine' && !run.darkUsed && run.mode !== 'tuto';
   $('#darkBox').hidden = !offer;
   show('over');
 }
